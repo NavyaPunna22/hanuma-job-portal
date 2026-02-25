@@ -16,12 +16,16 @@ import {
   TrendingUp,
   Zap,
   Loader2,
+  Mail,
+  Phone,
+  Calendar,
+  Shield,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
 import LogoutModal from '../components/LogoutModal';
-import { applicationAPI } from '../services/api';
+import { applicationAPI, userAPI } from '../services/api';
 import { jobRoles } from '../data/jobRoles';
 
 const roleOptions = ['Roles', ...jobRoles.map(role => role.title)];
@@ -41,30 +45,56 @@ const AdminDashboard = () => {
   const [customMinExp, setCustomMinExp] = useState('');
   const [customMaxExp, setCustomMaxExp] = useState('');
   const [applications, setApplications] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  const [usersError, setUsersError] = useState(null);
+  const [applicationsError, setApplicationsError] = useState(null);
   const itemsPerPage = 10;
 
-  // Load applications from API
+  // Load applications from MySQL database
   useEffect(() => {
     const fetchApplications = async () => {
       try {
         setIsLoading(true);
-        console.log('[AdminDashboard] Fetching applications from API...');
+        setApplicationsError(null);
+        console.log('[AdminDashboard] ========================================');
+        console.log('[AdminDashboard] Fetching applications from MySQL database...');
+        console.log('[AdminDashboard] API Call: GET /api/applications/admin');
+        console.log('[AdminDashboard] MySQL Query: SELECT * FROM job_applications');
+
         const response = await applicationAPI.getAllAdmin();
-        const data = response.data.content || response.data || [];
-        setApplications(data.map(app => ({
-          id: app.id,
-          name: app.fullName,
-          email: app.email,
-          mobile: app.phoneNumber,
-          role: app.roleApplied,
-          experience: app.yearsOfExperience,
-          resumeFile: app.resumeFilePath,
-          resumeUrl: app.resumeFilePath,
-        })));
-        console.log(`[AdminDashboard] Loaded ${data.length} applications from database`);
+        console.log('[AdminDashboard] Raw API Response:', response);
+
+        const data = response.data?.data?.content || response.data?.data || response.data?.content || response.data || [];
+        console.log('[AdminDashboard] Parsed data:', data);
+        console.log(`[AdminDashboard] Retrieved ${data.length} applications from MySQL job_applications table`);
+
+        const mappedApplications = data.map(app => {
+          console.log('[AdminDashboard] Mapping application:', app);
+          return {
+            id: app.id,
+            name: app.fullName,
+            email: app.email,
+            mobile: app.phoneNumber || app.mobileNumber,
+            role: app.roleApplied,
+            experience: app.yearsOfExperience,
+            resumeFile: app.resumeFilePath,
+            resumeUrl: app.resumeFilePath ? `http://localhost:8083/uploads/${app.resumeFilePath}` : null,
+            status: app.applicationStatus,
+            appliedAt: app.appliedAt,
+          };
+        });
+
+        setApplications(mappedApplications);
+        console.log('[AdminDashboard] Applications state updated with', mappedApplications.length, 'records');
+        console.log('[AdminDashboard] ========================================');
       } catch (error) {
-        console.error('[AdminDashboard] Error fetching applications:', error);
-        toast.error('Failed to load applications');
+        console.error('[AdminDashboard] ========================================');
+        console.error('[AdminDashboard] ERROR fetching applications:', error);
+        console.error('[AdminDashboard] Error response:', error.response?.data);
+        console.error('[AdminDashboard] ========================================');
+        setApplicationsError(error.message || 'Failed to load applications');
+        toast.error('Failed to load applications from database');
         setApplications([]);
       } finally {
         setIsLoading(false);
@@ -72,6 +102,54 @@ const AdminDashboard = () => {
     };
 
     fetchApplications();
+  }, []);
+
+  // Load users from MySQL database
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        setIsLoadingUsers(true);
+        setUsersError(null);
+        console.log('[AdminDashboard] ========================================');
+        console.log('[AdminDashboard] Fetching users from MySQL database...');
+        console.log('[AdminDashboard] API Call: GET /api/users');
+        console.log('[AdminDashboard] MySQL Query: SELECT * FROM users');
+
+        const response = await userAPI.getAll();
+        console.log('[AdminDashboard] Raw Users API Response:', response);
+
+        const data = response.data?.data || response.data || [];
+        console.log('[AdminDashboard] Parsed users data:', data);
+        console.log(`[AdminDashboard] Retrieved ${data.length} users from MySQL users table`);
+
+        const mappedUsers = data.map(user => {
+          console.log('[AdminDashboard] Mapping user:', user);
+          return {
+            id: user.id,
+            fullName: user.fullName,
+            email: user.email,
+            mobileNumber: user.mobileNumber,
+            role: user.role,
+            createdAt: user.createdAt,
+          };
+        });
+
+        setUsers(mappedUsers);
+        console.log('[AdminDashboard] Users state updated with', mappedUsers.length, 'records');
+        console.log('[AdminDashboard] ========================================');
+      } catch (error) {
+        console.error('[AdminDashboard] ========================================');
+        console.error('[AdminDashboard] ERROR fetching users:', error);
+        console.error('[AdminDashboard] Error response:', error.response?.data);
+        console.error('[AdminDashboard] ========================================');
+        setUsersError(error.message || 'Failed to load users');
+        setUsers([]);
+      } finally {
+        setIsLoadingUsers(false);
+      }
+    };
+
+    fetchUsers();
   }, []);
 
   // All applications (no demo data)
@@ -130,7 +208,7 @@ const AdminDashboard = () => {
     return allApplications.filter((app) => {
       const matchesRole =
         filterRole === 'Roles' || app.role === filterRole;
-      
+
       const matchesExperience = () => {
         if (filterExperience === 'Years of Exp') return true;
         const { min, max } = parseExperienceRange(filterExperience);
@@ -176,29 +254,39 @@ const AdminDashboard = () => {
   const handleRefreshApplications = async () => {
     setIsRefreshing(true);
     try {
-      // Refresh applications from API
-      console.log('[AdminDashboard] Refreshing applications from API...');
+      console.log('[AdminDashboard] ========================================');
+      console.log('[AdminDashboard] REFRESH: Fetching applications from MySQL...');
+      console.log('[AdminDashboard] API Call: GET /api/applications/admin');
+      console.log('[AdminDashboard] MySQL Query: SELECT * FROM job_applications');
+
       const response = await applicationAPI.getAllAdmin();
-      const data = response.data.content || response.data || [];
-      setApplications(data.map(app => ({
+      console.log('[AdminDashboard] REFRESH Raw Response:', response);
+
+      const data = response.data?.data?.content || response.data?.data || response.data?.content || response.data || [];
+      console.log('[AdminDashboard] REFRESH Parsed data:', data);
+
+      const mappedApplications = data.map(app => ({
         id: app.id,
         name: app.fullName,
         email: app.email,
-        mobile: app.phoneNumber,
+        mobile: app.phoneNumber || app.mobileNumber,
         role: app.roleApplied,
         experience: app.yearsOfExperience,
         resumeFile: app.resumeFilePath,
-        resumeUrl: app.resumeFilePath,
-      })));
-      
-      // Simulate scanning delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
+        resumeUrl: app.resumeFilePath ? `http://localhost:8083/uploads/${app.resumeFilePath}` : null,
+        status: app.applicationStatus,
+        appliedAt: app.appliedAt,
+      }));
+
+      setApplications(mappedApplications);
+      console.log(`[AdminDashboard] REFRESH: Updated with ${mappedApplications.length} applications from MySQL`);
+      console.log('[AdminDashboard] ========================================');
+
       toast.success(`Refreshed ${data.length} applications from database`);
-      setIsRefreshing(false);
     } catch (error) {
-      console.error('[AdminDashboard] Error refreshing applications:', error);
+      console.error('[AdminDashboard] REFRESH ERROR:', error);
       toast.error('Failed to refresh applications');
+    } finally {
       setIsRefreshing(false);
     }
   };
@@ -354,128 +442,163 @@ const AdminDashboard = () => {
             </>
           )}
 
-          {/* Applications Table */}
+          {/* Applications Table - Data from MySQL job_applications table */}
           {activeMenu === 'applications' && (
             <GlassCard hover={false}>
-              {/* Filters and Refresh Row */}
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                {/* Left Group: Filters */}
-                <div className="flex flex-wrap items-center gap-4">
-                  <div className="relative">
-                    <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                    <select
-                      value={filterRole}
-                      onChange={(e) => setFilterRole(e.target.value)}
-                      className="pl-11 pr-10 py-3 rounded-xl border border-slate-200 bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all appearance-none cursor-pointer"
-                    >
-                      {roleOptions.map((role) => (
-                        <option key={role} value={role}>
-                          {role}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={18} />
-                  </div>
-
-                  <div className="relative">
-                    <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 z-10" size={18} />
-                    <button
-                      onClick={() => setIsExpDropdownOpen(!isExpDropdownOpen)}
-                      className="pl-11 pr-10 py-3 rounded-xl border border-slate-200 bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all cursor-pointer text-left w-full"
-                    >
-                      {filterExperience}
-                    </button>
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10" size={18} />
-                    
-                    {isExpDropdownOpen && (
-                      <>
-                        <div 
-                          className="fixed inset-0 z-20" 
-                          onClick={() => setIsExpDropdownOpen(false)}
-                        />
-                        <div className="absolute top-full left-0 mt-2 w-full max-w-xs bg-white rounded-xl border border-slate-200 shadow-lg z-30 max-h-96 overflow-y-auto">
-                          {/* Custom Range Input */}
-                          <div className="p-3 border-b border-slate-200 bg-slate-50">
-                            <p className="text-xs font-semibold text-slate-700 mb-2">Custom Range</p>
-                            <div className="flex gap-2 items-center">
-                              <input
-                                type="number"
-                                placeholder="Min"
-                                value={customMinExp}
-                                onChange={(e) => setCustomMinExp(e.target.value)}
-                                onClick={(e) => e.stopPropagation()}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') applyCustomRange();
-                                }}
-                                className="w-20 px-2 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                                min="0"
-                                max="10"
-                              />
-                              <span className="text-slate-500">-</span>
-                              <input
-                                type="number"
-                                placeholder="Max"
-                                value={customMaxExp}
-                                onChange={(e) => setCustomMaxExp(e.target.value)}
-                                onClick={(e) => e.stopPropagation()}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') applyCustomRange();
-                                }}
-                                className="w-20 px-2 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                                min="0"
-                                max="10"
-                              />
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  applyCustomRange();
-                                }}
-                                className="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-                              >
-                                Apply
-                              </button>
-                            </div>
-                          </div>
-                          
-                          {/* Predefined Ranges */}
-                          <div className="py-1">
-                            {experienceRanges.map((range) => (
-                              <button
-                                key={range}
-                                onClick={() => handleExpSelect(range)}
-                                className={`w-full px-4 py-2 text-left text-sm hover:bg-slate-50 transition-colors ${
-                                  filterExperience === range ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700'
-                                }`}
-                              >
-                                {range}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
+              {/* Loading State */}
+              {isLoading && (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <Loader2 className="animate-spin text-primary-500 mb-4" size={48} />
+                  <p className="text-slate-600">Loading applications from MySQL database...</p>
+                  <p className="text-sm text-slate-400 mt-2">Query: SELECT * FROM job_applications</p>
                 </div>
+              )}
 
-                {/* Right Group: Refresh Button */}
-                <button
-                  onClick={handleRefreshApplications}
-                  disabled={isRefreshing}
-                  className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center gap-2"
-                >
-                  {isRefreshing ? (
-                    <>
-                      <Loader2 size={18} className="animate-spin" />
-                      Refreshing...
-                    </>
-                  ) : (
-                    <>
-                      <Zap size={18} />
-                      Refresh Applications
-                    </>
-                  )}
-                </button>
-              </div>
+              {/* Error State */}
+              {applicationsError && !isLoading && (
+                <div className="text-center py-12">
+                  <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <FileText className="text-red-500" size={32} />
+                  </div>
+                  <h3 className="text-xl font-semibold text-slate-900 mb-2">Error Loading Applications</h3>
+                  <p className="text-red-500 mb-4">{applicationsError}</p>
+                  <button
+                    onClick={handleRefreshApplications}
+                    className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {/* Applications Content */}
+              {!isLoading && !applicationsError && (
+                <>
+                  {/* Filters and Refresh Row */}
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                    {/* Left Group: Filters */}
+                    <div className="flex flex-wrap items-center gap-4">
+                      <div className="relative">
+                        <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                        <select
+                          value={filterRole}
+                          onChange={(e) => setFilterRole(e.target.value)}
+                          className="pl-11 pr-10 py-3 rounded-xl border border-slate-200 bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all appearance-none cursor-pointer"
+                        >
+                          {roleOptions.map((role) => (
+                            <option key={role} value={role}>
+                              {role}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={18} />
+                      </div>
+
+                      <div className="relative">
+                        <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 z-10" size={18} />
+                        <button
+                          onClick={() => setIsExpDropdownOpen(!isExpDropdownOpen)}
+                          className="pl-11 pr-10 py-3 rounded-xl border border-slate-200 bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all cursor-pointer text-left w-full"
+                        >
+                          {filterExperience}
+                        </button>
+                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10" size={18} />
+
+                        {isExpDropdownOpen && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-20"
+                              onClick={() => setIsExpDropdownOpen(false)}
+                            />
+                            <div className="absolute top-full left-0 mt-2 w-full max-w-xs bg-white rounded-xl border border-slate-200 shadow-lg z-30 max-h-96 overflow-y-auto">
+                              {/* Custom Range Input */}
+                              <div className="p-3 border-b border-slate-200 bg-slate-50">
+                                <p className="text-xs font-semibold text-slate-700 mb-2">Custom Range</p>
+                                <div className="flex gap-2 items-center">
+                                  <input
+                                    type="number"
+                                    placeholder="Min"
+                                    value={customMinExp}
+                                    onChange={(e) => setCustomMinExp(e.target.value)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') applyCustomRange();
+                                    }}
+                                    className="w-20 px-2 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                    min="0"
+                                    max="10"
+                                  />
+                                  <span className="text-slate-500">-</span>
+                                  <input
+                                    type="number"
+                                    placeholder="Max"
+                                    value={customMaxExp}
+                                    onChange={(e) => setCustomMaxExp(e.target.value)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') applyCustomRange();
+                                    }}
+                                    className="w-20 px-2 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                    min="0"
+                                    max="10"
+                                  />
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      applyCustomRange();
+                                    }}
+                                    className="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                                  >
+                                    Apply
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Predefined Ranges */}
+                              <div className="py-1">
+                                {experienceRanges.map((range) => (
+                                  <button
+                                    key={range}
+                                    onClick={() => handleExpSelect(range)}
+                                    className={`w-full px-4 py-2 text-left text-sm hover:bg-slate-50 transition-colors ${
+                                      filterExperience === range ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700'
+                                    }`}
+                                  >
+                                    {range}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Database Status Indicator */}
+                      <div className="flex items-center gap-2 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-sm">
+                        <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                        MySQL: job_applications ({applications.length})
+                      </div>
+                    </div>
+
+                    {/* Right Group: Refresh Button */}
+                    <button
+                      onClick={handleRefreshApplications}
+                      disabled={isRefreshing}
+                      className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center gap-2"
+                    >
+                      {isRefreshing ? (
+                        <>
+                          <Loader2 size={18} className="animate-spin" />
+                          Refreshing...
+                        </>
+                      ) : (
+                        <>
+                          <Zap size={18} />
+                          Refresh from DB
+                        </>
+                      )}
+                    </button>
+                  </div>
 
               {/* Table */}
               <div className="overflow-x-auto">
@@ -530,34 +653,34 @@ const AdminDashboard = () => {
                               {app.experience} years
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <button 
+                              <button
                                 onClick={() => {
                                   console.log('[AdminDashboard] Opening resume for application:', app.id);
                                   if (app.resumeBase64) {
                                     try {
                                       console.log('[AdminDashboard] Resume type:', app.resumeType);
                                       console.log('[AdminDashboard] Resume file:', app.resumeFile);
-                                      
+
                                       // Convert base64 to blob for better browser preview support
                                       const byteString = atob(app.resumeBase64.split(',')[1]);
                                       const mimeType = app.resumeType || 'application/pdf';
                                       const ab = new ArrayBuffer(byteString.length);
                                       const ia = new Uint8Array(ab);
-                                      
+
                                       for (let i = 0; i < byteString.length; i++) {
                                         ia[i] = byteString.charCodeAt(i);
                                       }
-                                      
+
                                       const blob = new Blob([ab], { type: mimeType });
                                       const blobUrl = URL.createObjectURL(blob);
-                                      
+
                                       // Open in new tab for preview
                                       const previewWindow = window.open(blobUrl, '_blank');
-                                      
+
                                       if (previewWindow) {
                                         console.log('[AdminDashboard] Resume opened in preview mode');
                                         toast.success('Resume opened for preview');
-                                        
+
                                         // Clean up blob URL after window is loaded
                                         previewWindow.onload = () => {
                                           setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
@@ -653,17 +776,161 @@ const AdminDashboard = () => {
                   </div>
                 </div>
               )}
+              </>
+              )}
             </GlassCard>
           )}
 
-          {/* Users Section */}
+          {/* Users Section - Data from MySQL users table */}
           {activeMenu === 'users' && (
             <GlassCard>
-              <div className="text-center py-12">
-                <Users className="mx-auto text-slate-400 mb-4" size={48} />
-                <h3 className="text-xl font-semibold text-slate-900 mb-2">Users Management</h3>
-                <p className="text-slate-600">User management features coming soon...</p>
-              </div>
+              {/* Loading State */}
+              {isLoadingUsers && (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <Loader2 className="animate-spin text-primary-500 mb-4" size={48} />
+                  <p className="text-slate-600">Loading users from MySQL database...</p>
+                  <p className="text-sm text-slate-400 mt-2">Query: SELECT * FROM users</p>
+                </div>
+              )}
+
+              {/* Error State */}
+              {usersError && !isLoadingUsers && (
+                <div className="text-center py-12">
+                  <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Users className="text-red-500" size={32} />
+                  </div>
+                  <h3 className="text-xl font-semibold text-slate-900 mb-2">Error Loading Users</h3>
+                  <p className="text-red-500 mb-4">{usersError}</p>
+                  <button
+                    onClick={() => window.location.reload()}
+                    className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {/* Users Table */}
+              {!isLoadingUsers && !usersError && (
+                <>
+                  <div className="mb-6 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900">
+                        Users from MySQL Database
+                      </h3>
+                      <p className="text-sm text-slate-500">
+                        Data source: SELECT * FROM users | Total: {users.length} records
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-sm">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                      Live MySQL Data
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-slate-50">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                            ID
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                            Full Name
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                            Email
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                            Mobile Number
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                            Role
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                            Created At
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {users.length > 0 ? (
+                          users.map((userData, index) => (
+                            <motion.tr
+                              key={userData.id}
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: index * 0.05 }}
+                              className="hover:bg-slate-50 transition-colors"
+                            >
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                                #{userData.id}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center text-white text-sm font-medium">
+                                    {userData.fullName?.charAt(0)?.toUpperCase() || 'U'}
+                                  </div>
+                                  <span className="font-medium text-slate-900">{userData.fullName}</span>
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="flex items-center gap-2 text-sm text-slate-600">
+                                  <Mail size={14} className="text-slate-400" />
+                                  {userData.email}
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="flex items-center gap-2 text-sm text-slate-600">
+                                  <Phone size={14} className="text-slate-400" />
+                                  {userData.mobileNumber || 'N/A'}
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${
+                                  userData.role === 'ADMIN'
+                                    ? 'bg-purple-100 text-purple-700'
+                                    : 'bg-blue-100 text-blue-700'
+                                }`}>
+                                  <Shield size={12} />
+                                  {userData.role}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="flex items-center gap-2 text-sm text-slate-600">
+                                  <Calendar size={14} className="text-slate-400" />
+                                  {userData.createdAt ? new Date(userData.createdAt).toLocaleDateString() : 'N/A'}
+                                </div>
+                              </td>
+                            </motion.tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan="6" className="px-6 py-12 text-center">
+                              <div className="flex flex-col items-center justify-center gap-3">
+                                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center">
+                                  <Users className="text-slate-400" size={32} />
+                                </div>
+                                <p className="text-slate-600 font-medium">No users found in database</p>
+                                <p className="text-sm text-slate-500">
+                                  The users table is empty. Register some users to see them here.
+                                </p>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {users.length > 0 && (
+                    <div className="mt-6 pt-4 border-t border-slate-200">
+                      <p className="text-sm text-slate-500">
+                        Showing {users.length} user(s) from MySQL database
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
             </GlassCard>
           )}
         </motion.div>

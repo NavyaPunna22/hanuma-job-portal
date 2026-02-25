@@ -2,29 +2,82 @@ import api from './axios';
 
 // Auth APIs
 export const authAPI = {
-  login: (credentials) => api.post('/auth/login', credentials),
-  signup: (userData) => api.post('/auth/register', userData),
-  logout: () => api.post('/auth/logout'),
-  getAllUsers: (params) => api.get('/auth/admin/users', { params }),
+  login: (credentials) => {
+    console.log('[API] POST /auth/login - Logging in user');
+    return api.post('/auth/login', credentials);
+  },
+  signup: (userData) => {
+    console.log('[API] POST /auth/register - Registering new user');
+    return api.post('/auth/register', userData);
+  },
+  logout: () => {
+    console.log('[API] POST /auth/logout - Logging out user');
+    return api.post('/auth/logout');
+  },
+  getAllUsers: (params) => {
+    console.log('[API] GET /auth/admin/users - Fetching all users from MySQL');
+    return api.get('/auth/admin/users', { params });
+  },
 };
 
-// Job Application APIs
+// Job Application APIs - Fetches from MySQL job_applications table
 export const applicationAPI = {
-  create: (formData) => api.post('/applications', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  }),
-  getAllAdmin: (params) => api.get('/applications/admin', { params }),
-  getAll: (params) => api.get('/applications', { params }),
-  getById: (id) => api.get(`/applications/${id}`),
-  update: (id, data) => api.put(`/applications/${id}`, data),
-  delete: (id) => api.delete(`/applications/${id}`),
+  create: (formData) => {
+    console.log('[API] POST /applications - Creating new application');
+    return api.post('/applications', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+  // GET /api/applications/admin - Fetch all applications with pagination
+  // MySQL Query: SELECT * FROM job_applications
+  getAllAdmin: (params) => {
+    console.log('[API] GET /applications/admin - Fetching all applications from MySQL job_applications table');
+    console.log('[API] Query params:', params);
+    return api.get('/applications/admin', { params });
+  },
+  // GET /api/applications - Fetch all applications (simple)
+  getAll: (params) => {
+    console.log('[API] GET /applications - Fetching all applications from MySQL');
+    return api.get('/applications', { params });
+  },
+  getById: (id) => {
+    console.log(`[API] GET /applications/${id} - Fetching application by ID from MySQL`);
+    return api.get(`/applications/${id}`);
+  },
+  update: (id, data) => {
+    console.log(`[API] PUT /applications/${id} - Updating application in MySQL`);
+    return api.put(`/applications/${id}`, data);
+  },
+  updateStatus: (id, status) => {
+    console.log(`[API] PUT /applications/admin/${id}/status - Updating status to ${status}`);
+    return api.put(`/applications/admin/${id}/status`, { status });
+  },
+  delete: (id) => {
+    console.log(`[API] DELETE /applications/${id} - Deleting application from MySQL`);
+    return api.delete(`/applications/${id}`);
+  },
 };
 
-// User APIs
+// User APIs - Fetches from MySQL users table
 export const userAPI = {
-  getProfile: () => api.get('/users/profile'),
-  updateProfile: (data) => api.put('/users/profile', data),
-  getAll: (params) => api.get('/users', { params }),
+  getProfile: () => {
+    console.log('[API] GET /users/profile - Fetching user profile');
+    return api.get('/users/profile');
+  },
+  updateProfile: (data) => {
+    console.log('[API] PUT /users/profile - Updating user profile');
+    return api.put('/users/profile', data);
+  },
+  // GET /api/users - Fetch all users from MySQL users table
+  // MySQL Query: SELECT * FROM users
+  getAll: (params) => {
+    console.log('[API] GET /users - Fetching all users from MySQL users table');
+    return api.get('/users', { params });
+  },
+  getById: (id) => {
+    console.log(`[API] GET /users/${id} - Fetching user by ID from MySQL`);
+    return api.get(`/users/${id}`);
+  },
 };
 
 export default api;
