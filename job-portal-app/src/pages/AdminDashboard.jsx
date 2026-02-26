@@ -59,14 +59,23 @@ const AdminDashboard = () => {
         setApplicationsError(null);
         console.log('[AdminDashboard] ========================================');
         console.log('[AdminDashboard] Fetching applications from MySQL database...');
-        console.log('[AdminDashboard] API Call: GET /api/applications/admin');
+        console.log('[AdminDashboard] API Call: GET /api/applications');
         console.log('[AdminDashboard] MySQL Query: SELECT * FROM job_applications');
 
-        const response = await applicationAPI.getAllAdmin();
+        // Use the simple endpoint that returns List<JobApplicationDto>
+        const response = await applicationAPI.getAll();
         console.log('[AdminDashboard] Raw API Response:', response);
+        console.log('[AdminDashboard] Response data structure:', response.data);
 
-        const data = response.data?.data?.content || response.data?.data || response.data?.content || response.data || [];
-        console.log('[AdminDashboard] Parsed data:', data);
+        // Handle ApiResponse<List<JobApplicationDto>> structure
+        let data = [];
+        if (response.data?.data) {
+          data = Array.isArray(response.data.data) ? response.data.data : [];
+        } else if (Array.isArray(response.data)) {
+          data = response.data;
+        }
+        
+        console.log('[AdminDashboard] Parsed data array:', data);
         console.log(`[AdminDashboard] Retrieved ${data.length} applications from MySQL job_applications table`);
 
         const mappedApplications = data.map(app => {
@@ -80,7 +89,7 @@ const AdminDashboard = () => {
             experience: app.yearsOfExperience,
             resumeFile: app.resumeFilePath,
             resumeUrl: app.resumeFilePath ? `http://localhost:8083/uploads/${app.resumeFilePath}` : null,
-            status: app.applicationStatus,
+            status: (app.applicationStatus || 'SUBMITTED').toUpperCase(),
             appliedAt: app.appliedAt,
           };
         });
@@ -88,13 +97,19 @@ const AdminDashboard = () => {
         setApplications(mappedApplications);
         console.log('[AdminDashboard] Applications state updated with', mappedApplications.length, 'records');
         console.log('[AdminDashboard] ========================================');
+        
+        if (mappedApplications.length > 0) {
+          toast.success(`Loaded ${mappedApplications.length} applications from database`);
+        }
       } catch (error) {
         console.error('[AdminDashboard] ========================================');
         console.error('[AdminDashboard] ERROR fetching applications:', error);
         console.error('[AdminDashboard] Error response:', error.response?.data);
+        console.error('[AdminDashboard] Error status:', error.response?.status);
+        console.error('[AdminDashboard] Error message:', error.message);
         console.error('[AdminDashboard] ========================================');
         setApplicationsError(error.message || 'Failed to load applications');
-        toast.error('Failed to load applications from database');
+        toast.error(`Failed to load applications: ${error.response?.status || error.message}`);
         setApplications([]);
       } finally {
         setIsLoading(false);
@@ -117,9 +132,17 @@ const AdminDashboard = () => {
 
         const response = await userAPI.getAll();
         console.log('[AdminDashboard] Raw Users API Response:', response);
+        console.log('[AdminDashboard] Response data structure:', response.data);
 
-        const data = response.data?.data || response.data || [];
-        console.log('[AdminDashboard] Parsed users data:', data);
+        // Handle ApiResponse<List<UserDto>> structure
+        let data = [];
+        if (response.data?.data) {
+          data = Array.isArray(response.data.data) ? response.data.data : [];
+        } else if (Array.isArray(response.data)) {
+          data = response.data;
+        }
+        
+        console.log('[AdminDashboard] Parsed users data array:', data);
         console.log(`[AdminDashboard] Retrieved ${data.length} users from MySQL users table`);
 
         const mappedUsers = data.map(user => {
@@ -137,12 +160,19 @@ const AdminDashboard = () => {
         setUsers(mappedUsers);
         console.log('[AdminDashboard] Users state updated with', mappedUsers.length, 'records');
         console.log('[AdminDashboard] ========================================');
+        
+        if (mappedUsers.length > 0) {
+          toast.success(`Loaded ${mappedUsers.length} users from database`);
+        }
       } catch (error) {
         console.error('[AdminDashboard] ========================================');
         console.error('[AdminDashboard] ERROR fetching users:', error);
         console.error('[AdminDashboard] Error response:', error.response?.data);
+        console.error('[AdminDashboard] Error status:', error.response?.status);
+        console.error('[AdminDashboard] Error message:', error.message);
         console.error('[AdminDashboard] ========================================');
         setUsersError(error.message || 'Failed to load users');
+        toast.error(`Failed to load users: ${error.response?.status || error.message}`);
         setUsers([]);
       } finally {
         setIsLoadingUsers(false);
@@ -152,7 +182,7 @@ const AdminDashboard = () => {
     fetchUsers();
   }, []);
 
-  // All applications (no demo data)
+  // All applications from database
   const allApplications = useMemo(() => {
     return applications;
   }, [applications]);
@@ -256,14 +286,22 @@ const AdminDashboard = () => {
     try {
       console.log('[AdminDashboard] ========================================');
       console.log('[AdminDashboard] REFRESH: Fetching applications from MySQL...');
-      console.log('[AdminDashboard] API Call: GET /api/applications/admin');
+      console.log('[AdminDashboard] API Call: GET /api/applications');
       console.log('[AdminDashboard] MySQL Query: SELECT * FROM job_applications');
 
-      const response = await applicationAPI.getAllAdmin();
+      const response = await applicationAPI.getAll();
       console.log('[AdminDashboard] REFRESH Raw Response:', response);
+      console.log('[AdminDashboard] REFRESH Response data structure:', response.data);
 
-      const data = response.data?.data?.content || response.data?.data || response.data?.content || response.data || [];
-      console.log('[AdminDashboard] REFRESH Parsed data:', data);
+      // Handle ApiResponse<List<JobApplicationDto>> structure
+      let data = [];
+      if (response.data?.data) {
+        data = Array.isArray(response.data.data) ? response.data.data : [];
+      } else if (Array.isArray(response.data)) {
+        data = response.data;
+      }
+      
+      console.log('[AdminDashboard] REFRESH Parsed data array:', data);
 
       const mappedApplications = data.map(app => ({
         id: app.id,
@@ -274,7 +312,7 @@ const AdminDashboard = () => {
         experience: app.yearsOfExperience,
         resumeFile: app.resumeFilePath,
         resumeUrl: app.resumeFilePath ? `http://localhost:8083/uploads/${app.resumeFilePath}` : null,
-        status: app.applicationStatus,
+        status: (app.applicationStatus || 'SUBMITTED').toUpperCase(),
         appliedAt: app.appliedAt,
       }));
 
@@ -292,14 +330,16 @@ const AdminDashboard = () => {
   };
 
   const getStatusColor = (status) => {
-    switch (status) {
-      case 'pending':
+    const normalizedStatus = (status || 'SUBMITTED').toUpperCase();
+    switch (normalizedStatus) {
+      case 'SUBMITTED':
+      case 'PENDING':
         return 'bg-yellow-100 text-yellow-800';
-      case 'reviewed':
+      case 'REVIEWED':
         return 'bg-blue-100 text-blue-800';
-      case 'accepted':
+      case 'ACCEPTED':
         return 'bg-green-100 text-green-800';
-      case 'rejected':
+      case 'REJECTED':
         return 'bg-red-100 text-red-800';
       default:
         return 'bg-gray-100 text-gray-800';
@@ -576,7 +616,7 @@ const AdminDashboard = () => {
                       {/* Database Status Indicator */}
                       <div className="flex items-center gap-2 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-sm">
                         <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                        MySQL: job_applications ({applications.length})
+                        {applications.length} Applications
                       </div>
                     </div>
 
@@ -654,58 +694,115 @@ const AdminDashboard = () => {
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <button
-                                onClick={() => {
+                                onClick={async () => {
+                                  console.log('[AdminDashboard] ========================================');
                                   console.log('[AdminDashboard] Opening resume for application:', app.id);
-                                  if (app.resumeBase64) {
+                                  console.log('[AdminDashboard] Resume URL:', app.resumeUrl);
+                                  console.log('[AdminDashboard] Resume file:', app.resumeFile);
+                                  
+                                  if (app.resumeUrl && app.resumeFile) {
                                     try {
-                                      console.log('[AdminDashboard] Resume type:', app.resumeType);
-                                      console.log('[AdminDashboard] Resume file:', app.resumeFile);
-
-                                      // Convert base64 to blob for better browser preview support
-                                      const byteString = atob(app.resumeBase64.split(',')[1]);
-                                      const mimeType = app.resumeType || 'application/pdf';
-                                      const ab = new ArrayBuffer(byteString.length);
-                                      const ia = new Uint8Array(ab);
-
-                                      for (let i = 0; i < byteString.length; i++) {
-                                        ia[i] = byteString.charCodeAt(i);
+                                      // Get JWT token for authentication
+                                      const token = localStorage.getItem('token');
+                                      console.log('[AdminDashboard] Token exists:', !!token);
+                                      
+                                      if (!token) {
+                                        toast.error('Authentication token not found. Please login again.');
+                                        return;
                                       }
-
-                                      const blob = new Blob([ab], { type: mimeType });
+                                      
+                                      console.log('[AdminDashboard] Fetching resume from:', app.resumeUrl);
+                                      
+                                      // Show loading toast
+                                      const loadingToast = toast.loading('Loading resume...');
+                                      
+                                      // Fetch the file with authentication
+                                      const response = await fetch(app.resumeUrl, {
+                                        method: 'GET',
+                                        headers: {
+                                          'Authorization': `Bearer ${token}`,
+                                          'Accept': 'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                                        },
+                                        credentials: 'include'
+                                      });
+                                      
+                                      console.log('[AdminDashboard] Response status:', response.status);
+                                      console.log('[AdminDashboard] Response ok:', response.ok);
+                                      console.log('[AdminDashboard] Response headers:', Object.fromEntries(response.headers.entries()));
+                                      
+                                      if (!response.ok) {
+                                        const errorText = await response.text();
+                                        console.error('[AdminDashboard] Response error text:', errorText);
+                                        toast.dismiss(loadingToast);
+                                        
+                                        if (response.status === 403) {
+                                          toast.error('Access denied. Admin privileges required.');
+                                        } else if (response.status === 404) {
+                                          toast.error('Resume file not found on server.');
+                                        } else if (response.status === 401) {
+                                          toast.error('Authentication failed. Please login again.');
+                                        } else {
+                                          toast.error(`Failed to load resume: ${response.status} ${response.statusText}`);
+                                        }
+                                        console.log('[AdminDashboard] ========================================');
+                                        return;
+                                      }
+                                      
+                                      // Get blob from response
+                                      const blob = await response.blob();
+                                      console.log('[AdminDashboard] Blob received, size:', blob.size, 'type:', blob.type);
+                                      
+                                      if (blob.size === 0) {
+                                        toast.dismiss(loadingToast);
+                                        toast.error('Resume file is empty.');
+                                        console.log('[AdminDashboard] ========================================');
+                                        return;
+                                      }
+                                      
+                                      // Create blob URL
                                       const blobUrl = URL.createObjectURL(blob);
-
-                                      // Open in new tab for preview
+                                      console.log('[AdminDashboard] Blob URL created:', blobUrl);
+                                      
+                                      // Open in new tab
                                       const previewWindow = window.open(blobUrl, '_blank');
-
+                                      
                                       if (previewWindow) {
-                                        console.log('[AdminDashboard] Resume opened in preview mode');
+                                        console.log('[AdminDashboard] Resume opened successfully in new tab');
+                                        toast.dismiss(loadingToast);
                                         toast.success('Resume opened for preview');
-
-                                        // Clean up blob URL after window is loaded
-                                        previewWindow.onload = () => {
-                                          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-                                        };
+                                        
+                                        // Clean up blob URL after some time
+                                        setTimeout(() => {
+                                          URL.revokeObjectURL(blobUrl);
+                                          console.log('[AdminDashboard] Blob URL cleaned up');
+                                        }, 60000); // 1 minute
                                       } else {
-                                        // Popup blocked - fallback to direct base64 URL
-                                        window.open(app.resumeBase64, '_blank');
-                                        toast.success('Resume opened for preview');
+                                        toast.dismiss(loadingToast);
+                                        toast.error('Please allow pop-ups to view resumes');
+                                        URL.revokeObjectURL(blobUrl);
                                       }
+                                      
+                                      console.log('[AdminDashboard] ========================================');
+                                      
                                     } catch (error) {
                                       console.error('[AdminDashboard] Error opening resume:', error);
-                                      toast.error('Failed to open resume. The file may be corrupted.');
+                                      console.error('[AdminDashboard] Error details:', {
+                                        message: error.message,
+                                        stack: error.stack,
+                                        name: error.name
+                                      });
+                                      console.log('[AdminDashboard] ========================================');
+                                      toast.error(`Failed to open resume: ${error.message}`);
                                     }
-                                  } else if (app.resumeUrl && app.resumeUrl !== '#') {
-                                    // Fallback for old demo data with valid URLs
-                                    console.log('[AdminDashboard] Opening resume URL:', app.resumeUrl);
-                                    window.open(app.resumeUrl, '_blank');
                                   } else {
                                     console.warn('[AdminDashboard] No resume available for application:', app.id);
+                                    console.log('[AdminDashboard] ========================================');
                                     toast.error('Resume not available for this application');
                                   }
                                 }}
-                                disabled={!app.resumeBase64 && (!app.resumeUrl || app.resumeUrl === '#')}
+                                disabled={!app.resumeUrl || !app.resumeFile}
                                 className={`px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium hover:shadow-lg hover:scale-105 transition-all flex items-center gap-2 ${
-                                  !app.resumeBase64 && (!app.resumeUrl || app.resumeUrl === '#') ? 'opacity-50 cursor-not-allowed' : ''
+                                  !app.resumeUrl || !app.resumeFile ? 'opacity-50 cursor-not-allowed' : ''
                                 }`}
                               >
                                 <Download size={14} />
@@ -816,15 +913,15 @@ const AdminDashboard = () => {
                   <div className="mb-6 flex items-center justify-between">
                     <div>
                       <h3 className="text-lg font-semibold text-slate-900">
-                        Users from MySQL Database
+                        User Management
                       </h3>
                       <p className="text-sm text-slate-500">
-                        Data source: SELECT * FROM users | Total: {users.length} records
+                        Total: {users.length} users
                       </p>
                     </div>
                     <div className="flex items-center gap-2 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-sm">
                       <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                      Live MySQL Data
+                      Live Data
                     </div>
                   </div>
 
@@ -863,7 +960,7 @@ const AdminDashboard = () => {
                               className="hover:bg-slate-50 transition-colors"
                             >
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                                #{userData.id}
+                                {userData.id}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <div className="flex items-center gap-3">

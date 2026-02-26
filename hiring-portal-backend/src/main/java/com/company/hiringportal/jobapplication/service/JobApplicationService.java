@@ -6,7 +6,6 @@ import com.company.hiringportal.jobapplication.config.FileStorageService;
 import com.company.hiringportal.jobapplication.dto.JobApplicationDto;
 import com.company.hiringportal.jobapplication.dto.JobApplicationRequest;
 import com.company.hiringportal.jobapplication.entity.JobApplication;
-import com.company.hiringportal.jobapplication.entity.JobApplication.ApplicationStatus;
 import com.company.hiringportal.jobapplication.repository.JobApplicationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +45,8 @@ public class JobApplicationService {
         application.setPhoneNumber(request.getPhoneNumber());
         application.setRoleApplied(request.getRoleApplied());
         application.setYearsOfExperience(request.getYearsOfExperience());
+        application.setAddress(request.getAddress());
+        application.setConsentAccepted(request.getConsentAccepted());
         application.setResumeFilePath(resumeFilePath);
 
         JobApplication savedApplication = applicationRepository.save(application);

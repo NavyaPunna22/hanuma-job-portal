@@ -24,20 +24,17 @@ CREATE TABLE IF NOT EXISTS job_applications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     full_name VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL,
-    mobile_number VARCHAR(15) NOT NULL,
-    phone_number VARCHAR(15),
+    mobile_number VARCHAR(15),
+    phone_number VARCHAR(15) NOT NULL,
     role_applied VARCHAR(100) NOT NULL,
     years_of_experience INT NOT NULL CHECK (years_of_experience >= 0),
+    address TEXT NOT NULL,
+    consent_accepted BOOLEAN NOT NULL DEFAULT FALSE,
     resume_file_path VARCHAR(500) NOT NULL,
-    consent_email_communication BOOLEAN NOT NULL DEFAULT FALSE,
-    consent_information_accuracy BOOLEAN NOT NULL DEFAULT FALSE,
     application_status VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED',
     applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    user_id BIGINT NOT NULL,
     INDEX idx_role_applied (role_applied),
-    INDEX idx_application_status (application_status),
-    INDEX idx_user_id (user_id),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    INDEX idx_application_status (application_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Insert Default Admin User (password: admin123)

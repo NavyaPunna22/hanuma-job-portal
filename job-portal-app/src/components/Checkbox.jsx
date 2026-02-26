@@ -1,16 +1,14 @@
-import { forwardRef, useState } from 'react';
+import { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 
-const Checkbox = forwardRef(({ label, error, onChange, defaultChecked = false, ...props }, ref) => {
-  const [isChecked, setIsChecked] = useState(defaultChecked);
+const Checkbox = forwardRef(({ label, error, onChange, checked, defaultChecked = false, ...props }, ref) => {
+  // Use controlled value if provided, otherwise use defaultChecked
+  const isChecked = checked !== undefined ? checked : defaultChecked;
 
   const handleChange = (e) => {
-    const newChecked = e.target.checked;
-    setIsChecked(newChecked);
-    
     // Call parent's onChange if provided
     if (onChange) {
-      onChange(e);
+      onChange(e.target.checked);
     }
   };
 
@@ -31,7 +29,7 @@ const Checkbox = forwardRef(({ label, error, onChange, defaultChecked = false, .
               isChecked 
                 ? 'bg-purple-600 border-purple-600' 
                 : 'bg-white border-slate-300 group-hover:border-purple-400'
-            }`}
+            } ${error ? 'border-red-500' : ''}`}
           >
             {isChecked && (
               <motion.span

@@ -217,10 +217,6 @@ const QualifiedApplicantsForRole = () => {
                                     console.error('[QualifiedApplicants] Error opening resume:', error);
                                     toast.error('Failed to open resume. The file may be corrupted.');
                                   }
-                                } else if (applicant.resumeUrl && applicant.resumeUrl !== '#') {
-                                  // Fallback for old demo data with valid URLs
-                                  console.log('[QualifiedApplicants] Opening resume URL:', applicant.resumeUrl);
-                                  window.open(applicant.resumeUrl, '_blank');
                                 } else {
                                   console.warn('[QualifiedApplicants] No resume available for applicant:', applicant.id);
                                   toast.error('Resume not available for this applicant');

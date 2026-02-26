@@ -8,6 +8,7 @@ import com.company.hiringportal.jobapplication.service.JobApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -18,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,6 +29,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/applications")
 @RequiredArgsConstructor
+@Validated
 @Tag(name = "Job Applications", description = "Job Application APIs")
 public class JobApplicationController {
 
@@ -35,9 +38,32 @@ public class JobApplicationController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Submit job application (Authenticated users only)")
     public ResponseEntity<ApiResponse<JobApplicationDto>> createApplication(
-            @Valid @RequestPart("application") JobApplicationRequest request,
+            @RequestParam("fullName") @NotBlank(message = "Full name is required") String fullName,
+            @RequestParam("email") @NotBlank(message = "Email is required") @Email(message = "Invalid email format") String email,
+            @RequestParam("phoneNumber") @NotBlank(message = "Phone number is required") @Pattern(regexp = "^[0-9]{10,15}$", message = "Phone number must be between 10 and 15 digits") String phoneNumber,
+            @RequestParam("roleApplied") @NotBlank(message = "Role is required") String roleApplied,
+            @RequestParam("yearsOfExperience") @NotNull(message = "Years of experience is required") @Min(value = 0, message = "Years of experience cannot be negative") Integer yearsOfExperience,
+            @RequestParam("address") @NotBlank(message = "Address is required") String address,
+            @RequestParam("consentAccepted") @NotNull(message = "You must accept consent before submitting") Boolean consentAccepted,
             @RequestPart("resume") MultipartFile resume) {
+        
         log.info("[JobApplicationController] POST /api/applications - Creating new application");
+        
+        // Validate consent is explicitly true
+        if (!Boolean.TRUE.equals(consentAccepted)) {
+            throw new com.company.hiringportal.common.exception.BadRequestException("You must accept consent before submitting");
+        }
+        
+        // Create request object from form data
+        JobApplicationRequest request = new JobApplicationRequest();
+        request.setFullName(fullName);
+        request.setEmail(email);
+        request.setPhoneNumber(phoneNumber);
+        request.setRoleApplied(roleApplied);
+        request.setYearsOfExperience(yearsOfExperience);
+        request.setAddress(address);
+        request.setConsentAccepted(consentAccepted);
+        
         JobApplicationDto application = applicationService.createApplication(request, resume);
         return ResponseEntity
                 .status(HttpStatus.CREATED)

@@ -4,8 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -15,7 +14,6 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_role_applied", columnList = "role_applied"),
                 @Index(name = "idx_application_status", columnList = "application_status")
         })
-@EntityListeners(AuditingEntityListener.class)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -42,6 +40,12 @@ public class JobApplication {
     @Column(nullable = false)
     private Integer yearsOfExperience;
 
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String address;
+
+    @Column(nullable = false, name = "consent_accepted")
+    private Boolean consentAccepted = false;
+
     @Column(nullable = false)
     private String resumeFilePath;
 
@@ -49,8 +53,8 @@ public class JobApplication {
     @Column(name = "application_status")
     private ApplicationStatus applicationStatus = ApplicationStatus.SUBMITTED;
 
-    @CreatedDate
-    @Column(name = "applied_at", nullable = false, updatable = false)
+    @CreationTimestamp
+    @Column(name = "applied_at", updatable = false)
     private LocalDateTime appliedAt;
 
     public enum ApplicationStatus {

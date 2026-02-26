@@ -41,7 +41,9 @@ const JobApplication = () => {
       email: '',
       phoneNumber: '',
       role: '',
-      experience: ''
+      experience: '',
+      address: '',
+      consentAccepted: false
     }
   });
 
@@ -70,7 +72,7 @@ const JobApplication = () => {
       return;
     }
 
-    // Validate file size (max 5MB for localStorage)
+    // Validate file size (max 5MB for backend upload)
     const maxSize = 5 * 1024 * 1024; // 5MB in bytes
     if (resume.size > maxSize) {
       toast.error('Resume file size must be less than 5MB');
@@ -85,6 +87,8 @@ const JobApplication = () => {
         phoneNumber: data.phoneNumber,
         role: data.role,
         experience: data.experience,
+        address: data.address,
+        consentAccepted: data.consentAccepted,
         resumeSize: `${(resume.size / 1024).toFixed(2)} KB`
       });
 
@@ -105,6 +109,8 @@ const JobApplication = () => {
       formData.append('phoneNumber', data.phoneNumber);
       formData.append('roleApplied', roleLabel);
       formData.append('yearsOfExperience', parseInt(data.experience));
+      formData.append('address', data.address);
+      formData.append('consentAccepted', data.consentAccepted);
       formData.append('resume', resume);
 
       console.log('[JobApplication] Submitting application to backend with role:', roleLabel);
@@ -122,10 +128,21 @@ const JobApplication = () => {
       setValue('phoneNumber', user?.mobile || '');
       setValue('role', '');
       setValue('experience', '');
+      setValue('address', '');
+      setValue('consentAccepted', false);
       
     } catch (error) {
       console.error('[JobApplication] Submission error:', error);
-      toast.error('Failed to submit application. Please try again.');
+      
+      // Handle validation errors from backend
+      if (error.response?.status === 400 && error.response?.data?.data) {
+        const backendErrors = error.response.data.data;
+        Object.entries(backendErrors).forEach(([field, message]) => {
+          toast.error(`${field}: ${message}`);
+        });
+      } else {
+        toast.error('Failed to submit application. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -171,12 +188,11 @@ const JobApplication = () => {
     const labels = {
       fullName: 'Full Name',
       email: 'Email Address',
-      mobile: 'Mobile Number',
+      phoneNumber: 'Phone Number',
       role: 'Role Applying For',
       experience: 'Years of Experience',
       address: 'Address',
-      emailConsent: 'Email Communications Consent',
-      accuracyConsent: 'Information Accuracy Confirmation'
+      consentAccepted: 'Consent Confirmation'
     };
     return labels[fieldName] || fieldName;
   };
@@ -408,11 +424,56 @@ const JobApplication = () => {
                 </div>
               </div>
 
+              {/* Address Field - Full Width */}
+              <div ref={el => fieldRefs.current.address = el} className="pt-4">
+                <Controller
+                  name="address"
+                  control={control}
+                  rules={{ required: 'Address is required' }}
+                  render={({ field }) => (
+                    <TextAreaField
+                      label="Address"
+                      icon={MapPin}
+                      error={errors.address?.message}
+                      value={field.value}
+                      onChange={field.onChange}
+                      rows={3}
+                      placeholder="Enter your complete address"
+                    />
+                  )}
+                />
+              </div>
+
               {/* Resume Upload */}
               <div className="pt-4">
                 <UploadBox
                   onFileSelect={setResume}
                   error={!resume && errors.resume?.message}
+                />
+              </div>
+
+              {/* Consent Checkbox */}
+              <div ref={el => fieldRefs.current.consentAccepted = el} className="pt-4">
+                <Controller
+                  name="consentAccepted"
+                  control={control}
+                  rules={{ 
+                    required: 'You must accept consent before submitting',
+                    validate: value => value === true || 'You must accept consent before submitting'
+                  }}
+                  render={({ field }) => (
+                    <div>
+                      <Checkbox
+                        label="I confirm that the above details provided are correct and I agree to receive communication regarding this job application via email or message."
+                        checked={field.value}
+                        onChange={field.onChange}
+                        error={errors.consentAccepted?.message}
+                      />
+                      {errors.consentAccepted && (
+                        <p className="mt-2 text-sm text-red-600">{errors.consentAccepted.message}</p>
+                      )}
+                    </div>
+                  )}
                 />
               </div>
 

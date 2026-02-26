@@ -18,6 +18,8 @@ public class JobApplicationDto {
     private String phoneNumber;
     private String roleApplied;
     private Integer yearsOfExperience;
+    private String address;
+    private Boolean consentAccepted;
     private String resumeFilePath;
     private String applicationStatus;
     private LocalDateTime appliedAt;
@@ -31,6 +33,8 @@ public class JobApplicationDto {
         dto.setPhoneNumber(application.getPhoneNumber());
         dto.setRoleApplied(application.getRoleApplied());
         dto.setYearsOfExperience(application.getYearsOfExperience());
+        dto.setAddress(application.getAddress());
+        dto.setConsentAccepted(application.getConsentAccepted());
         dto.setResumeFilePath(application.getResumeFilePath());
         dto.setApplicationStatus(application.getApplicationStatus() != null ?
             application.getApplicationStatus().name() : "SUBMITTED");

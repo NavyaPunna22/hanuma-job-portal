@@ -23,5 +23,11 @@ public class JobApplicationRequest {
     @NotNull(message = "Years of experience is required")
     @Min(value = 0, message = "Years of experience cannot be negative")
     private Integer yearsOfExperience;
+
+    @NotBlank(message = "Address is required")
+    private String address;
+
+    @NotNull(message = "You must accept consent before submitting")
+    private Boolean consentAccepted;
 }
 
