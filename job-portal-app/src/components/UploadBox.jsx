@@ -70,15 +70,15 @@ const UploadBox = ({ onFileSelect, error, accept = '.pdf,.doc,.docx' }) => {
         onDragOver={handleDrag}
         onDrop={handleDrop}
         className={`
-          relative border-2 border-dashed rounded-xl p-8 text-center
-          transition-all duration-300 cursor-pointer
+          relative border-2 border-dashed rounded-lg p-8 text-center
+          transition-all duration-200 cursor-pointer
           ${isDragging 
-            ? 'border-indigo-400 bg-indigo-50/50 shadow-lg shadow-indigo-100/50' 
+            ? 'border-blue-500 bg-blue-50 shadow-lg' 
             : file 
-            ? 'border-green-400 bg-green-50/50 shadow-md'
-            : 'border-slate-300/60 bg-white/30 hover:border-indigo-300 hover:bg-indigo-50/30 hover:shadow-md'
+            ? 'border-green-500 bg-green-50 shadow-md'
+            : 'border-slate-300 bg-slate-50 hover:border-blue-500 hover:bg-blue-50'
           }
-          ${(error || uploadError) ? 'border-red-400 bg-red-50/50' : ''}
+          ${(error || uploadError) ? 'border-red-500 bg-red-50' : ''}
         `}
       >
         <input
@@ -98,12 +98,12 @@ const UploadBox = ({ onFileSelect, error, accept = '.pdf,.doc,.docx' }) => {
               className="flex items-center justify-between"
             >
               <div className="flex items-center gap-3">
-                <div className="p-3 bg-green-100/80 rounded-xl">
+                <div className="p-3 bg-green-100 rounded-lg">
                   <FileText className="text-green-600" size={24} />
                 </div>
                 <div className="text-left">
-                  <p className="font-medium text-slate-800">{file.name}</p>
-                  <p className="text-sm text-slate-500 mt-0.5">{formatFileSize(file.size)}</p>
+                  <p className="font-medium text-slate-900">{file.name}</p>
+                  <p className="text-sm text-slate-600 mt-0.5">{formatFileSize(file.size)}</p>
                 </div>
               </div>
               <button
@@ -112,9 +112,9 @@ const UploadBox = ({ onFileSelect, error, accept = '.pdf,.doc,.docx' }) => {
                   e.stopPropagation();
                   removeFile();
                 }}
-                className="p-2 hover:bg-red-50 rounded-lg transition-all duration-200"
+                className="p-2 hover:bg-red-100 rounded-lg transition-all duration-200"
               >
-                <X className="text-red-500" size={20} />
+                <X className="text-red-600" size={20} />
               </button>
             </motion.div>
           ) : (
@@ -124,14 +124,14 @@ const UploadBox = ({ onFileSelect, error, accept = '.pdf,.doc,.docx' }) => {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
             >
-              <div className="mx-auto w-16 h-16 bg-indigo-100/80 rounded-xl flex items-center justify-center mb-4 transition-all duration-300">
-                <Upload className="text-indigo-600" size={28} />
+              <div className="mx-auto w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center mb-4 transition-all duration-200">
+                <Upload className="text-blue-600" size={28} />
               </div>
-              <h3 className="text-base font-semibold text-slate-800 mb-1">
+              <h3 className="text-base font-semibold text-slate-900 mb-1">
                 Drop your resume here
               </h3>
               <p className="text-sm text-slate-600 mb-1">
-                or <span className="text-indigo-600 font-medium">click to browse</span>
+                or <span className="text-blue-600 font-medium">click to browse</span>
               </p>
               <p className="text-xs text-slate-500 mt-2">
                 PDF, DOC, DOCX • Max 5MB
@@ -145,7 +145,7 @@ const UploadBox = ({ onFileSelect, error, accept = '.pdf,.doc,.docx' }) => {
         <motion.p
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-red-500 text-xs mt-1 ml-1"
+          className="text-red-600 text-sm mt-2 ml-1"
         >
           {error || uploadError}
         </motion.p>

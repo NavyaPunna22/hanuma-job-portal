@@ -43,6 +43,18 @@ public class JobApplication {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String address;
 
+    @Column(name = "current_ctc")
+    private String currentCtc;
+
+    @Column(name = "expected_ctc")
+    private String expectedCtc;
+
+    @Column(name = "notice_period")
+    private String noticePeriod;
+
+    @Column(name = "current_company")
+    private String currentCompany;
+
     @Column(nullable = false, name = "consent_accepted")
     private Boolean consentAccepted = false;
 

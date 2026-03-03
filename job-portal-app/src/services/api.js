@@ -22,8 +22,27 @@ export const authAPI = {
 
 // Job Application APIs - Fetches from MySQL job_applications table
 export const applicationAPI = {
-  create: (formData) => {
-    console.log('[API] POST /applications - Creating new application');
+  /**
+   * Create a new job application
+   * Sends: 'application' (JSON DTO) + 'resume' (file)
+   * @param {Object} applicationData - The application DTO object
+   * @param {File} resumeFile - The resume file
+   */
+  create: (applicationData, resumeFile) => {
+    console.log('[API] POST /applications - Creating new application with DTO pattern');
+    console.log('[API] Application DTO:', applicationData);
+
+    const formData = new FormData();
+
+    // Append the DTO as a JSON blob with proper content type
+    const applicationBlob = new Blob([JSON.stringify(applicationData)], {
+      type: 'application/json'
+    });
+    formData.append('application', applicationBlob);
+
+    // Append the resume file
+    formData.append('resume', resumeFile);
+
     return api.post('/applications', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });

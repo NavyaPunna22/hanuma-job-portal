@@ -7,12 +7,13 @@ import AuthLayout from '../layouts/AuthLayout';
 import InputField from '../components/InputField';
 import GradientButton from '../components/GradientButton';
 import GlassCard from '../components/GlassCard';
-import { authAPI } from '../services/api';
+import * as authService from '../services/authService';
+import { handleError } from '../utils/errorHandler';
 
 const Signup = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const { control, handleSubmit, watch, formState: { errors } } = useForm({
     defaultValues: {
       fullName: '',
@@ -27,56 +28,31 @@ const Signup = () => {
   const onSubmit = async (data) => {
     setIsLoading(true);
     try {
-      console.log('[Signup] Registering user with backend:', {
+      // Delegate registration to service layer
+      await authService.register({
         fullName: data.fullName,
         email: data.email,
-        mobileNumber: data.mobile
+        mobileNumber: data.mobile,
+        password: data.password
       });
-
-      // Call Spring Boot backend API for registration
-      const response = await authAPI.signup({
-        fullName: data.fullName.trim(),
-        email: data.email.trim(),
-        mobileNumber: data.mobile.trim(),
-        password: data.password.trim()
-      });
-
-      console.log('[Signup] Backend registration successful:', response.data);
 
       toast.success('Account created successfully! Redirecting to login...');
-      
+
       // Redirect to login after 1.5 seconds
       setTimeout(() => {
         navigate('/login');
       }, 1500);
     } catch (error) {
-      console.error('[Signup] Registration error:', error);
-      
-      if (error.response) {
-        // Backend returned an error response
-        const errorMessage = error.response.data?.message || 'Registration failed';
-        toast.error(errorMessage);
-        console.error('[Signup] Backend error:', {
-          status: error.response.status,
-          message: errorMessage
-        });
-      } else if (error.request) {
-        // Request was made but no response received
-        toast.error('Cannot connect to server. Please ensure backend is running on port 8083.');
-        console.error('[Signup] No response from backend. Is Spring Boot running?');
-      } else {
-        // Something else happened
-        toast.error('Registration failed. Please try again.');
-        console.error('[Signup] Error:', error.message);
-      }
+      // Use global error handler
+      handleError(error);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <AuthLayout 
-      title="Start Your Journey" 
+    <AuthLayout
+      title="Start Your Journey"
       subtitle="Create an account and unlock access to premium job opportunities tailored for you."
     >
       <GlassCard>
@@ -179,7 +155,7 @@ const Signup = () => {
             control={control}
             rules={{
               required: 'Please confirm your password',
-              validate: value => 
+              validate: value =>
                 value === password || 'Passwords do not match'
             }}
             render={({ field }) => (

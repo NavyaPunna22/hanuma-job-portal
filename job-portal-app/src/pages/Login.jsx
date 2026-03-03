@@ -9,13 +9,14 @@ import InputField from '../components/InputField';
 import GradientButton from '../components/GradientButton';
 import GlassCard from '../components/GlassCard';
 import { useAuth } from '../context/AuthContext';
-import { authAPI } from '../services/api';
+import * as authService from '../services/authService';
+import { handleError } from '../utils/errorHandler';
 
 const Login = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const { control, handleSubmit, formState: { errors } } = useForm({
     defaultValues: {
       email: '',
@@ -29,12 +30,12 @@ const Login = () => {
     console.log('🔐 BACKEND DEFAULT LOGIN CREDENTIALS:');
     console.log('='.repeat(60));
     console.log('Admin Account:');
-    console.log('  Email: admin@company.com');
-    console.log('  Password: admin123');
+    console.log('  Email: admin1@company.com');
+    console.log('  Password: password123');
     console.log('');
     console.log('Test User Account:');
-    console.log('  Email: user@test.com');
-    console.log('  Password: user123');
+    console.log('  Email: user1@gmail.com');
+    console.log('  Password: password123');
     console.log('');
     console.log('⚠️  Backend must be running on http://localhost:8083');
     console.log('='.repeat(60));
@@ -43,78 +44,26 @@ const Login = () => {
   const onSubmit = async (data) => {
     setIsLoading(true);
     try {
-      console.log('[Login] Attempting backend authentication for:', data.email);
+      // Delegate authentication to service layer
+      const { user, token } = await authService.login(data.email, data.password);
 
-      // Call Spring Boot backend API
-      const response = await authAPI.login({
-        email: data.email.trim(),
-        password: data.password.trim()
-      });
+      // Store auth data in context
+      login(user, token);
+      toast.success(`Welcome back, ${user.name}!`);
 
-      console.log('[Login] Backend response received:', {
-        success: response.data.success,
-        message: response.data.message
-      });
-
-      // Extract user and token from backend response (wrapped in ApiResponse)
-      const authData = response.data.data; // response.data.data because of ApiResponse wrapper
-      const { token, user: userData } = authData;
-
-      if (!token || !userData) {
-        throw new Error('Invalid response from server');
-      }
-
-      // Map backend user data to frontend format
-      const authenticatedUser = {
-        id: userData.id,
-        name: userData.fullName || userData.name,
-        email: userData.email,
-        mobile: userData.mobileNumber || userData.mobile,
-        role: userData.role.toLowerCase() // Convert ADMIN -> admin, USER -> user
-      };
-
-      console.log('[Login] User authenticated:', authenticatedUser);
-      
-      // Store token and login user
-      login(authenticatedUser, token);
-      toast.success(`Welcome back, ${authenticatedUser.name}!`);
-
-      // Redirect based on role
-      if (authenticatedUser.role === 'admin') {
-        navigate('/admin/dashboard');
-      } else {
-        navigate('/apply');
-      }
+      // Redirect based on role (logic in service)
+      navigate(authService.getRedirectPath(user.role));
     } catch (error) {
-      console.error('[Login] Authentication failed:', error);
-      
-      if (error.response) {
-        // Backend returned an error response
-        const errorData = error.response.data;
-        const errorMessage = errorData?.message || 'Invalid credentials';
-        toast.error(errorMessage);
-        console.error('[Login] Backend error:', {
-          status: error.response.status,
-          message: errorMessage,
-          errors: errorData?.errors
-        });
-      } else if (error.request) {
-        // Request was made but no response received
-        toast.error('Cannot connect to server. Please ensure backend is running on port 8083.');
-        console.error('[Login] No response from backend. Is Spring Boot running?');
-      } else {
-        // Something else happened
-        toast.error('Login failed. Please try again.');
-        console.error('[Login] Error:', error.message);
-      }
+      // Use global error handler
+      handleError(error);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <AuthLayout 
-      title="Join Our Team" 
+    <AuthLayout
+      title="Join Our Team"
       subtitle="Build your future with us. Apply for exciting opportunities and grow your career."
     >
       <GlassCard>
@@ -218,11 +167,11 @@ const Login = () => {
             <div className="bg-slate-50 rounded-lg p-3 space-y-2">
               <div>
                 <p className="font-medium text-slate-700">Admin Account:</p>
-                <p className="font-mono text-primary-600">admin@jobportal.com / admin123</p>
+                <p className="font-mono text-primary-600">admin1@company.com / password123</p>
               </div>
               <div>
                 <p className="font-medium text-slate-700">Test User:</p>
-                <p className="font-mono text-primary-600">test@jobportal.com / test123</p>
+                <p className="font-mono text-primary-600">user1@gmail.com / password123</p>
               </div>
             </div>
           </div>

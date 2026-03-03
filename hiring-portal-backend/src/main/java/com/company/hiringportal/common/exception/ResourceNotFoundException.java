@@ -1,8 +1,19 @@
 package com.company.hiringportal.common.exception;
 
-public class ResourceNotFoundException extends RuntimeException {
+/**
+ * Exception thrown when a requested resource is not found (404).
+ */
+public class ResourceNotFoundException extends BaseException {
+
     public ResourceNotFoundException(String message) {
-        super(message);
+        super(ErrorCode.RESOURCE_NOT_FOUND, message);
+    }
+
+    public ResourceNotFoundException(ErrorCode errorCode) {
+        super(errorCode);
+    }
+
+    public ResourceNotFoundException(ErrorCode errorCode, String message) {
+        super(errorCode, message);
     }
 }
-

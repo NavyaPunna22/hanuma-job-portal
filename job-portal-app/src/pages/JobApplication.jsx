@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, Mail, Phone, Briefcase, Award, LogOut, MapPin, Sparkles, AlertCircle, X } from 'lucide-react';
+import { User, Mail, Phone, Briefcase, Award, LogOut, MapPin, Sparkles, AlertCircle, X, DollarSign, Clock, Building2, IndianRupee } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -13,7 +13,8 @@ import UploadBox from '../components/UploadBox';
 import Checkbox from '../components/Checkbox';
 import GradientButton from '../components/GradientButton';
 import LogoutModal from '../components/LogoutModal';
-import { applicationAPI } from '../services/api';
+import { submitApplication, ValidationError } from '../services/applicationService';
+import { handleError } from '../utils/errorHandler';
 
 const roleOptions = [
   { value: 'frontend', label: 'Frontend Developer' },
@@ -22,6 +23,34 @@ const roleOptions = [
   { value: 'devops', label: 'DevOps Engineer' },
   { value: 'qa', label: 'QA Engineer' },
   { value: 'ui-ux', label: 'UI/UX Designer' },
+];
+
+const currentCtcOptions = [
+  { value: '2-4 Lakhs', label: '2-4 Lakhs' },
+  { value: '4-6 Lakhs', label: '4-6 Lakhs' },
+  { value: '6-8 Lakhs', label: '6-8 Lakhs' },
+  { value: '8-10 Lakhs', label: '8-10 Lakhs' },
+  { value: '10-12 Lakhs', label: '10-12 Lakhs' },
+  { value: '12-14 Lakhs', label: '12-14 Lakhs' },
+  { value: '14-16 Lakhs', label: '14-16 Lakhs' },
+  { value: '16-18 Lakhs', label: '16-18 Lakhs' },
+  { value: '18-20 Lakhs', label: '18-20 Lakhs' },
+  { value: '20-22 Lakhs', label: '20-22 Lakhs' },
+  { value: '22-24 Lakhs', label: '22-24 Lakhs' },
+];
+
+const expectedCtcOptions = [
+  ...currentCtcOptions,
+  { value: '24-26 Lakhs', label: '24-26 Lakhs' },
+  { value: '26-28 Lakhs', label: '26-28 Lakhs' },
+  { value: '28-30 Lakhs', label: '28-30 Lakhs' },
+];
+
+const noticePeriodOptions = [
+  { value: 'Up to 15 days', label: 'Up to 15 days' },
+  { value: '15-30 days', label: '15-30 days' },
+  { value: '1-2 months', label: '1-2 months' },
+  { value: '2-3 months', label: '2-3 months' },
 ];
 
 const JobApplication = () => {
@@ -34,7 +63,7 @@ const JobApplication = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const formTopRef = useRef(null);
   const fieldRefs = useRef({});
-  
+
   const { control, handleSubmit, setValue, formState: { errors } } = useForm({
     defaultValues: {
       fullName: '',
@@ -43,6 +72,10 @@ const JobApplication = () => {
       role: '',
       experience: '',
       address: '',
+      currentCtc: '',
+      expectedCtc: '',
+      noticePeriod: '',
+      currentCompany: '',
       consentAccepted: false
     }
   });
@@ -64,88 +97,41 @@ const JobApplication = () => {
   }, [user, setValue]);
 
   const onSubmit = async (data) => {
-    // Hide error banner on new submit attempt
     setShowErrorBanner(false);
-
-    if (!resume) {
-      toast.error('Please upload your resume');
-      return;
-    }
-
-    // Validate file size (max 5MB for backend upload)
-    const maxSize = 5 * 1024 * 1024; // 5MB in bytes
-    if (resume.size > maxSize) {
-      toast.error('Resume file size must be less than 5MB');
-      return;
-    }
-
     setIsLoading(true);
+
     try {
-      console.log('[JobApplication] Starting submission:', {
-        fullName: data.fullName,
-        email: data.email,
-        phoneNumber: data.phoneNumber,
-        role: data.role,
-        experience: data.experience,
-        address: data.address,
-        consentAccepted: data.consentAccepted,
-        resumeSize: `${(resume.size / 1024).toFixed(2)} KB`
-      });
+      // Delegate all business logic to service layer
+      await submitApplication(data, resume, roleOptions);
 
-      console.log('[JobApplication] Current user from context:', {
-        name: user?.name,
-        email: user?.email,
-        mobile: user?.mobile
-      });
-
-      // Convert role value to label
-      const selectedRole = roleOptions.find(opt => opt.value === data.role);
-      const roleLabel = selectedRole ? selectedRole.label : data.role;
-
-      // Prepare FormData for multipart/form-data submission
-      const formData = new FormData();
-      formData.append('fullName', data.fullName);
-      formData.append('email', data.email);
-      formData.append('phoneNumber', data.phoneNumber);
-      formData.append('roleApplied', roleLabel);
-      formData.append('yearsOfExperience', parseInt(data.experience));
-      formData.append('address', data.address);
-      formData.append('consentAccepted', data.consentAccepted);
-      formData.append('resume', resume);
-
-      console.log('[JobApplication] Submitting application to backend with role:', roleLabel);
-
-      // Submit application to backend API
-      const response = await applicationAPI.create(formData);
-      
-      console.log('[JobApplication] Application submitted successfully:', response.data);
-      toast.success(`Application submitted successfully!`);
-      
-      // Reset form
-      setResume(null);
-      setValue('fullName', user?.name || '');
-      setValue('email', user?.email || '');
-      setValue('phoneNumber', user?.mobile || '');
-      setValue('role', '');
-      setValue('experience', '');
-      setValue('address', '');
-      setValue('consentAccepted', false);
-      
+      toast.success('Application submitted successfully!');
+      resetForm();
     } catch (error) {
-      console.error('[JobApplication] Submission error:', error);
-      
-      // Handle validation errors from backend
-      if (error.response?.status === 400 && error.response?.data?.data) {
-        const backendErrors = error.response.data.data;
-        Object.entries(backendErrors).forEach(([field, message]) => {
-          toast.error(`${field}: ${message}`);
-        });
+      // Handle ValidationError from service
+      if (error instanceof ValidationError) {
+        toast.error(error.message);
       } else {
-        toast.error('Failed to submit application. Please try again.');
+        // Use global error handler for API errors
+        handleError(error);
       }
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const resetForm = () => {
+    setResume(null);
+    setValue('fullName', user?.name || '');
+    setValue('email', user?.email || '');
+    setValue('phoneNumber', user?.mobile || '');
+    setValue('role', '');
+    setValue('experience', '');
+    setValue('address', '');
+    setValue('currentCtc', '');
+    setValue('expectedCtc', '');
+    setValue('noticePeriod', '');
+    setValue('currentCompany', '');
+    setValue('consentAccepted', false);
   };
 
   const handleLogout = () => {
@@ -192,6 +178,10 @@ const JobApplication = () => {
       role: 'Role Applying For',
       experience: 'Years of Experience',
       address: 'Address',
+      currentCtc: 'Current CTC',
+      expectedCtc: 'Expected CTC',
+      noticePeriod: 'Notice Period',
+      currentCompany: 'Current Company',
       consentAccepted: 'Consent Confirmation'
     };
     return labels[fieldName] || fieldName;
@@ -209,15 +199,9 @@ const JobApplication = () => {
   }, [errors]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-violet-50/40 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Subtle Decorative Elements */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-96 h-96 bg-indigo-200/30 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
-        <div className="absolute top-40 right-10 w-96 h-96 bg-violet-200/30 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
-        <div className="absolute bottom-20 left-1/2 w-96 h-96 bg-blue-200/30 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000"></div>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-purple-50 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
 
-      <div className="max-w-5xl mx-auto relative z-10">
+      <div className="max-w-6xl mx-auto relative z-10">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -227,15 +211,15 @@ const JobApplication = () => {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="flex-1">
               <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-1">
-                Job Application
+                Job Application Portal
               </h1>
               <p className="text-slate-600 text-sm sm:text-base">
-                Welcome back, <span className="font-semibold text-indigo-600">{user?.name}</span>
+                Welcome back, <span className="font-semibold text-blue-600">{user?.name}</span>
               </p>
             </div>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-900 bg-white/60 backdrop-blur-sm hover:bg-white/80 rounded-xl transition-all duration-200 font-medium border border-slate-200/50 hover:border-slate-300 shadow-sm"
+              className="flex items-center gap-2 px-5 py-2.5 text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-all duration-200 font-medium border border-slate-300"
             >
               <LogOut size={18} />
               <span>Logout</span>
@@ -250,8 +234,8 @@ const JobApplication = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <div className="bg-white/40 backdrop-blur-2xl rounded-2xl shadow-xl shadow-slate-200/50 p-6 sm:p-10 border border-white/60">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+          <div className="p-8 sm:p-10 lg:p-12">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               {/* Error Banner */}
               <AnimatePresence>
                 {showErrorBanner && Object.keys(errors).length > 0 && (
@@ -259,7 +243,7 @@ const JobApplication = () => {
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    className="bg-red-50 border-2 border-red-300 rounded-xl p-4 sm:p-5"
+                    className="bg-red-50 border border-red-300 rounded-lg p-4 sm:p-5 mb-8"
                   >
                     <div className="flex items-start gap-3">
                       <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={22} />
@@ -297,15 +281,15 @@ const JobApplication = () => {
                 )}
               </AnimatePresence>
               {/* Form Heading */}
-              <div className="mb-8">
-                <h2 className="text-2xl font-semibold text-slate-800 mb-1">
-                  Fill your details given below
+              <div className="mb-10">
+                <h2 className="text-2xl font-bold text-slate-900 mb-2">
+                  Application Details
                 </h2>
-                <p className="text-sm text-slate-500">All fields are required unless specified</p>
+                <p className="text-sm text-slate-600">Complete all required fields to submit your application</p>
               </div>
 
-              {/* Form Fields - Unified Layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+              {/* Form Fields - Single Column Layout */}
+              <div className="space-y-8">
                 {/* Full Name */}
                 <div ref={el => fieldRefs.current.fullName = el}>
                   <Controller
@@ -320,6 +304,7 @@ const JobApplication = () => {
                         value={field.value}
                         onChange={field.onChange}
                         disabled={!!user?.name}
+                        required
                       />
                     )}
                   />
@@ -346,6 +331,7 @@ const JobApplication = () => {
                         value={field.value}
                         onChange={field.onChange}
                         disabled={!!user?.email}
+                        required
                       />
                     )}
                   />
@@ -371,6 +357,7 @@ const JobApplication = () => {
                         error={errors.phoneNumber?.message}
                         value={field.value}
                         onChange={field.onChange}
+                        required
                       />
                     )}
                   />
@@ -391,6 +378,7 @@ const JobApplication = () => {
                         error={errors.role?.message}
                         value={field.value}
                         onChange={field.onChange}
+                        required
                       />
                     )}
                   />
@@ -407,7 +395,7 @@ const JobApplication = () => {
                         value: 0,
                         message: 'Experience must be a positive number'
                       },
-                      validate: value => 
+                      validate: value =>
                         Number.isInteger(Number(value)) || 'Please enter a whole number'
                     }}
                     render={({ field }) => (
@@ -418,14 +406,100 @@ const JobApplication = () => {
                         error={errors.experience?.message}
                         value={field.value}
                         onChange={field.onChange}
+                        required
+                      />
+                    )}
+                  />
+                </div>
+
+                {/* Current Company */}
+                <div ref={el => fieldRefs.current.currentCompany = el}>
+                  <Controller
+                    name="currentCompany"
+                    control={control}
+                    rules={{ required: 'Current company is required' }}
+                    render={({ field }) => (
+                      <InputField
+                        label="Current Company"
+                        icon={Building2}
+                        error={errors.currentCompany?.message}
+                        value={field.value}
+                        onChange={field.onChange}
+                        required
                       />
                     )}
                   />
                 </div>
               </div>
 
-              {/* Address Field - Full Width */}
-              <div ref={el => fieldRefs.current.address = el} className="pt-4">
+              {/* Compensation & Availability Fields */}
+              <div className="space-y-8">
+                  {/* Current CTC */}
+                  <div ref={el => fieldRefs.current.currentCtc = el}>
+                    <Controller
+                      name="currentCtc"
+                      control={control}
+                      rules={{ required: 'Current CTC is required' }}
+                      render={({ field }) => (
+                        <Dropdown
+                          label="Current CTC"
+                          icon={IndianRupee}
+                          options={currentCtcOptions}
+                          placeholder="Select current CTC"
+                          error={errors.currentCtc?.message}
+                          value={field.value}
+                          onChange={field.onChange}
+                          required
+                        />
+                      )}
+                    />
+                  </div>
+
+                  {/* Expected CTC */}
+                  <div ref={el => fieldRefs.current.expectedCtc = el}>
+                    <Controller
+                      name="expectedCtc"
+                      control={control}
+                      rules={{ required: 'Expected CTC is required' }}
+                      render={({ field }) => (
+                        <Dropdown
+                          label="Expected CTC"
+                          icon={IndianRupee}
+                          options={expectedCtcOptions}
+                          placeholder="Select expected CTC"
+                          error={errors.expectedCtc?.message}
+                          value={field.value}
+                          onChange={field.onChange}
+                          required
+                        />
+                      )}
+                    />
+                  </div>
+
+                  {/* Notice Period */}
+                  <div ref={el => fieldRefs.current.noticePeriod = el}>
+                    <Controller
+                      name="noticePeriod"
+                      control={control}
+                      rules={{ required: 'Notice period is required' }}
+                      render={({ field }) => (
+                        <Dropdown
+                          label="Notice Period"
+                          icon={Clock}
+                          options={noticePeriodOptions}
+                          placeholder="Select notice period"
+                          error={errors.noticePeriod?.message}
+                          value={field.value}
+                          onChange={field.onChange}
+                          required
+                        />
+                      )}
+                    />
+                  </div>
+                </div>
+
+              {/* Address Field */}
+              <div ref={el => fieldRefs.current.address = el}>
                 <Controller
                   name="address"
                   control={control}
@@ -438,14 +512,14 @@ const JobApplication = () => {
                       value={field.value}
                       onChange={field.onChange}
                       rows={3}
-                      placeholder="Enter your complete address"
+                      required
                     />
                   )}
                 />
               </div>
 
               {/* Resume Upload */}
-              <div className="pt-4">
+              <div>
                 <UploadBox
                   onFileSelect={setResume}
                   error={!resume && errors.resume?.message}
@@ -453,11 +527,11 @@ const JobApplication = () => {
               </div>
 
               {/* Consent Checkbox */}
-              <div ref={el => fieldRefs.current.consentAccepted = el} className="pt-4">
+              <div ref={el => fieldRefs.current.consentAccepted = el} className="pt-6">
                 <Controller
                   name="consentAccepted"
                   control={control}
-                  rules={{ 
+                  rules={{
                     required: 'You must accept consent before submitting',
                     validate: value => value === true || 'You must accept consent before submitting'
                   }}
@@ -470,7 +544,7 @@ const JobApplication = () => {
                         error={errors.consentAccepted?.message}
                       />
                       {errors.consentAccepted && (
-                        <p className="mt-2 text-sm text-red-600">{errors.consentAccepted.message}</p>
+                        <p className="mt-2 text-sm text-red-400">{errors.consentAccepted.message}</p>
                       )}
                     </div>
                   )}
@@ -479,10 +553,10 @@ const JobApplication = () => {
 
               {/* Submit Button */}
               <div className="pt-8">
-                <GradientButton
+                <button
                   type="submit"
-                  fullWidth
                   disabled={isLoading}
+                  className="w-full px-6 py-4 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl disabled:shadow-none"
                 >
                   {isLoading ? (
                     <div className="flex items-center justify-center gap-2">
@@ -495,7 +569,7 @@ const JobApplication = () => {
                       Submit Application
                     </div>
                   )}
-                </GradientButton>
+                </button>
               </div>
             </form>
           </div>

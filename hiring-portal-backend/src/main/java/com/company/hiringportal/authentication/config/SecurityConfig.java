@@ -76,21 +76,28 @@ public class SecurityConfig {
       .authorizeHttpRequests(auth -> auth
         // Allow preflight requests for all endpoints
         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-        
+
         // Public endpoints
         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
         .requestMatchers("/h2-console/**").permitAll()
         .requestMatchers("/swagger-ui/**", "/api-docs/**", "/swagger-ui.html").permitAll()
-        
+
         // Resume file access - allow for ADMIN role (must come before /api/** matcher)
         .requestMatchers(HttpMethod.GET, "/uploads/**").hasRole("ADMIN")
         .requestMatchers(HttpMethod.GET, "/uploads/test/**").hasRole("ADMIN")
-        
-        // Admin-only API endpoints - explicit ADMIN role required
-        .requestMatchers("/api/applications/**").hasRole("ADMIN")
+
+        // Job Application endpoints - POST allowed for any authenticated user
+        .requestMatchers(HttpMethod.POST, "/api/applications").authenticated()
+
+        // Admin-only endpoints for viewing/managing applications
+        .requestMatchers(HttpMethod.GET, "/api/applications/**").hasRole("ADMIN")
+        .requestMatchers(HttpMethod.PUT, "/api/applications/**").hasRole("ADMIN")
+        .requestMatchers(HttpMethod.DELETE, "/api/applications/**").hasRole("ADMIN")
+
+        // Admin-only API endpoints
         .requestMatchers("/api/users/**").hasRole("ADMIN")
         .requestMatchers("/api/auth/admin/**").hasRole("ADMIN")
-        
+
         // All other authenticated requests
         .anyRequest().authenticated()
       )

@@ -74,7 +74,7 @@ const AdminDashboard = () => {
         } else if (Array.isArray(response.data)) {
           data = response.data;
         }
-        
+
         console.log('[AdminDashboard] Parsed data array:', data);
         console.log(`[AdminDashboard] Retrieved ${data.length} applications from MySQL job_applications table`);
 
@@ -97,7 +97,7 @@ const AdminDashboard = () => {
         setApplications(mappedApplications);
         console.log('[AdminDashboard] Applications state updated with', mappedApplications.length, 'records');
         console.log('[AdminDashboard] ========================================');
-        
+
         if (mappedApplications.length > 0) {
           toast.success(`Loaded ${mappedApplications.length} applications from database`);
         }
@@ -141,7 +141,7 @@ const AdminDashboard = () => {
         } else if (Array.isArray(response.data)) {
           data = response.data;
         }
-        
+
         console.log('[AdminDashboard] Parsed users data array:', data);
         console.log(`[AdminDashboard] Retrieved ${data.length} users from MySQL users table`);
 
@@ -160,7 +160,7 @@ const AdminDashboard = () => {
         setUsers(mappedUsers);
         console.log('[AdminDashboard] Users state updated with', mappedUsers.length, 'records');
         console.log('[AdminDashboard] ========================================');
-        
+
         if (mappedUsers.length > 0) {
           toast.success(`Loaded ${mappedUsers.length} users from database`);
         }
@@ -300,7 +300,7 @@ const AdminDashboard = () => {
       } else if (Array.isArray(response.data)) {
         data = response.data;
       }
-      
+
       console.log('[AdminDashboard] REFRESH Parsed data array:', data);
 
       const mappedApplications = data.map(app => ({
@@ -699,23 +699,23 @@ const AdminDashboard = () => {
                                   console.log('[AdminDashboard] Opening resume for application:', app.id);
                                   console.log('[AdminDashboard] Resume URL:', app.resumeUrl);
                                   console.log('[AdminDashboard] Resume file:', app.resumeFile);
-                                  
+
                                   if (app.resumeUrl && app.resumeFile) {
                                     try {
                                       // Get JWT token for authentication
                                       const token = localStorage.getItem('token');
                                       console.log('[AdminDashboard] Token exists:', !!token);
-                                      
+
                                       if (!token) {
                                         toast.error('Authentication token not found. Please login again.');
                                         return;
                                       }
-                                      
+
                                       console.log('[AdminDashboard] Fetching resume from:', app.resumeUrl);
-                                      
+
                                       // Show loading toast
                                       const loadingToast = toast.loading('Loading resume...');
-                                      
+
                                       // Fetch the file with authentication
                                       const response = await fetch(app.resumeUrl, {
                                         method: 'GET',
@@ -725,16 +725,16 @@ const AdminDashboard = () => {
                                         },
                                         credentials: 'include'
                                       });
-                                      
+
                                       console.log('[AdminDashboard] Response status:', response.status);
                                       console.log('[AdminDashboard] Response ok:', response.ok);
                                       console.log('[AdminDashboard] Response headers:', Object.fromEntries(response.headers.entries()));
-                                      
+
                                       if (!response.ok) {
                                         const errorText = await response.text();
                                         console.error('[AdminDashboard] Response error text:', errorText);
                                         toast.dismiss(loadingToast);
-                                        
+
                                         if (response.status === 403) {
                                           toast.error('Access denied. Admin privileges required.');
                                         } else if (response.status === 404) {
@@ -747,30 +747,30 @@ const AdminDashboard = () => {
                                         console.log('[AdminDashboard] ========================================');
                                         return;
                                       }
-                                      
+
                                       // Get blob from response
                                       const blob = await response.blob();
                                       console.log('[AdminDashboard] Blob received, size:', blob.size, 'type:', blob.type);
-                                      
+
                                       if (blob.size === 0) {
                                         toast.dismiss(loadingToast);
                                         toast.error('Resume file is empty.');
                                         console.log('[AdminDashboard] ========================================');
                                         return;
                                       }
-                                      
+
                                       // Create blob URL
                                       const blobUrl = URL.createObjectURL(blob);
                                       console.log('[AdminDashboard] Blob URL created:', blobUrl);
-                                      
+
                                       // Open in new tab
                                       const previewWindow = window.open(blobUrl, '_blank');
-                                      
+
                                       if (previewWindow) {
                                         console.log('[AdminDashboard] Resume opened successfully in new tab');
                                         toast.dismiss(loadingToast);
                                         toast.success('Resume opened for preview');
-                                        
+
                                         // Clean up blob URL after some time
                                         setTimeout(() => {
                                           URL.revokeObjectURL(blobUrl);
@@ -781,9 +781,9 @@ const AdminDashboard = () => {
                                         toast.error('Please allow pop-ups to view resumes');
                                         URL.revokeObjectURL(blobUrl);
                                       }
-                                      
+
                                       console.log('[AdminDashboard] ========================================');
-                                      
+
                                     } catch (error) {
                                       console.error('[AdminDashboard] Error opening resume:', error);
                                       console.error('[AdminDashboard] Error details:', {

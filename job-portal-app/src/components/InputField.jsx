@@ -1,34 +1,36 @@
 import { useState, forwardRef } from 'react';
 import { motion } from 'framer-motion';
 
-const InputField = forwardRef(({ 
-  label, 
-  type = 'text', 
-  icon: Icon, 
+const InputField = forwardRef(({
+  label,
+  type = 'text',
+  icon: Icon,
   error,
   value = '',
   onChange,
   disabled = false,
   required = false,
-  ...props 
+  placeholder = '',
+  ...props
 }, ref) => {
   const [isFocused, setIsFocused] = useState(false);
-  
-  // Calculate if field has value (handle undefined/null/empty)
-  const hasValue = Boolean(value && String(value).trim().length > 0);
-  
-  // Label should float when focused OR has value
-  const shouldFloat = isFocused || hasValue;
 
   const handleFocus = () => setIsFocused(true);
   const handleBlur = () => setIsFocused(false);
 
   return (
     <div className="relative w-full">
-      <div className="relative">
+      {/* Label Above Input */}
+      {label && (
+        <label className="block text-sm font-medium text-slate-700 mb-2">
+          {label} {required && <span className="text-red-600">*</span>}
+        </label>
+      )}
+      
+      <div className="relative group">
         {Icon && (
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10">
-            <Icon size={18} />
+          <div className={`absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none z-10 transition-colors duration-200 ${isFocused ? 'text-blue-600' : 'text-slate-400'}`}>
+            <Icon size={20} />
           </div>
         )}
         <input
@@ -38,36 +40,32 @@ const InputField = forwardRef(({
           onChange={onChange}
           disabled={disabled}
           required={required}
+          placeholder={placeholder}
           className={`
-            input-field 
-            ${Icon ? 'pl-11' : ''} 
-            ${error ? 'border-red-400 focus:ring-red-500' : ''} 
-            ${disabled ? 'bg-slate-50 cursor-not-allowed' : ''}
+            w-full px-4 py-3 rounded-lg border bg-white
+            transition-all duration-200
+            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+            hover:border-slate-400
+            placeholder:text-slate-400 placeholder:text-sm
+            ${Icon ? 'pl-12' : ''}
+            ${error
+              ? 'border-red-400 focus:ring-red-500 focus:border-red-500'
+              : 'border-slate-300'
+            }
+            ${disabled ? 'bg-slate-50 cursor-not-allowed opacity-60' : ''}
+            text-slate-900 text-base
           `}
           onFocus={handleFocus}
           onBlur={handleBlur}
           {...props}
         />
-        {label && (
-          <label
-            className={`
-              absolute transition-all duration-200 pointer-events-none
-              ${shouldFloat 
-                ? '-top-2 left-3 text-xs bg-white px-1 text-primary-600' 
-                : `top-3 ${Icon ? 'left-11' : 'left-4'} text-sm text-slate-400`
-              }
-              ${error && shouldFloat ? 'text-red-500' : ''}
-            `}
-          >
-            {label}
-          </label>
-        )}
       </div>
+      
       {error && (
         <motion.p
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-red-500 text-xs mt-1 ml-1"
+          className="text-red-600 text-sm mt-2 ml-1 font-medium"
         >
           {error}
         </motion.p>

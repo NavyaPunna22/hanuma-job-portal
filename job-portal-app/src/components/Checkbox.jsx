@@ -27,8 +27,8 @@ const Checkbox = forwardRef(({ label, error, onChange, checked, defaultChecked =
           <div 
             className={`w-5 h-5 border-2 rounded-md transition-all duration-200 flex items-center justify-center ${
               isChecked 
-                ? 'bg-purple-600 border-purple-600' 
-                : 'bg-white border-slate-300 group-hover:border-purple-400'
+                ? 'bg-blue-600 border-blue-600' 
+                : 'bg-white border-slate-300 group-hover:border-blue-500'
             } ${error ? 'border-red-500' : ''}`}
           >
             {isChecked && (
@@ -50,7 +50,7 @@ const Checkbox = forwardRef(({ label, error, onChange, checked, defaultChecked =
         <motion.p
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-red-500 text-xs mt-1 ml-8"
+          className="text-red-600 text-xs mt-1 ml-8"
         >
           {error}
         </motion.p>

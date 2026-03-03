@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
+import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -9,9 +10,21 @@ import AdminDashboard from './pages/AdminDashboard';
 import QualifiedApplications from './pages/QualifiedApplications';
 import QualifiedApplicantsForRole from './pages/QualifiedApplicantsForRole';
 
+console.log('[App] Module loaded');
+console.log('[App] Components imported:', {
+  Login: !!Login,
+  Signup: !!Signup,
+  JobApplication: !!JobApplication,
+  AdminDashboard: !!AdminDashboard,
+  ProtectedRoute: !!ProtectedRoute
+});
+
 function App() {
+  console.log('[App] App component rendering...');
+
   return (
-    <AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
       <Router>
         <Toaster
           position="top-right"
@@ -38,12 +51,12 @@ function App() {
             },
           }}
         />
-        
+
         <Routes>
           {/* Public Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          
+
           {/* Protected Routes */}
           <Route
             path="/apply"
@@ -53,7 +66,7 @@ function App() {
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/admin/dashboard"
             element={
@@ -62,7 +75,7 @@ function App() {
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/admin/qualified-applications"
             element={
@@ -71,7 +84,7 @@ function App() {
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/admin/qualified/:roleTitle"
             element={
@@ -80,13 +93,14 @@ function App() {
               </ProtectedRoute>
             }
           />
-          
+
           {/* Default Redirect */}
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </Router>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

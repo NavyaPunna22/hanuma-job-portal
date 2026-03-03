@@ -27,6 +27,17 @@ public class JobApplicationRequest {
     @NotBlank(message = "Address is required")
     private String address;
 
+    @NotBlank(message = "Current CTC is required")
+    private String currentCtc;
+
+    @NotBlank(message = "Expected CTC is required")
+    private String expectedCtc;
+
+    @NotBlank(message = "Notice period is required")
+    private String noticePeriod;
+
+    private String currentCompany;
+
     @NotNull(message = "You must accept consent before submitting")
     private Boolean consentAccepted;
 }
