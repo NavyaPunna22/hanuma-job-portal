@@ -30,7 +30,6 @@ public interface IJobApplicationService {
 
     /**
      * Get all applications with filters and pagination.
-     * @param roleApplied Filter by role
      * @param yearsOfExperience Filter by minimum experience
      * @param page Page number
      * @param size Page size
@@ -38,7 +37,7 @@ public interface IJobApplicationService {
      * @param sortDir Sort direction
      * @return Paginated applications
      */
-    Page<JobApplicationDto> getAllApplications(String roleApplied, Integer yearsOfExperience,
+    Page<JobApplicationDto> getAllApplications(Integer yearsOfExperience,
                                                 int page, int size, String sortBy, String sortDir);
 
     /**

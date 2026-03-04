@@ -13,13 +13,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     boolean existsByEmail(String email);
 
-    @Query("SELECT ja FROM JobApplication ja WHERE " +
-            "(:roleApplied IS NULL OR ja.roleApplied = :roleApplied) AND " +
-            "(:yearsOfExperience IS NULL OR ja.yearsOfExperience >= :yearsOfExperience)")
-    Page<JobApplication> findByFilters(
-            @Param("roleApplied") String roleApplied,
-            @Param("yearsOfExperience") Integer yearsOfExperience,
-            Pageable pageable
-    );
+    // Removed experience filter as it's now stored as formatted string "X years Y months"
 }
 

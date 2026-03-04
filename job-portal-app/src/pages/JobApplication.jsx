@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, Mail, Phone, Briefcase, Award, LogOut, MapPin, Sparkles, AlertCircle, X, DollarSign, Clock, Building2, IndianRupee } from 'lucide-react';
+import { User, Mail, Phone, Award, LogOut, MapPin, Sparkles, AlertCircle, X, IndianRupee, FileText, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -10,20 +10,98 @@ import InputField from '../components/InputField';
 import TextAreaField from '../components/TextAreaField';
 import Dropdown from '../components/Dropdown';
 import UploadBox from '../components/UploadBox';
-import Checkbox from '../components/Checkbox';
 import GradientButton from '../components/GradientButton';
 import LogoutModal from '../components/LogoutModal';
+import SkillSelector from '../components/SkillSelector';
 import { submitApplication, ValidationError } from '../services/applicationService';
 import { handleError } from '../utils/errorHandler';
 
-const roleOptions = [
-  { value: 'frontend', label: 'Frontend Developer' },
-  { value: 'backend', label: 'Backend Developer' },
-  { value: 'fullstack', label: 'Full Stack Developer' },
-  { value: 'devops', label: 'DevOps Engineer' },
-  { value: 'qa', label: 'QA Engineer' },
-  { value: 'ui-ux', label: 'UI/UX Designer' },
+// Comprehensive list of 50 software service roles
+const jobRoleOptions = [
+  // Backend Development
+  { value: 'Java Developer', label: 'Java Developer' },
+  { value: 'Spring Boot Developer', label: 'Spring Boot Developer' },
+  { value: 'Python Developer', label: 'Python Developer' },
+  { value: 'Node.js Developer', label: 'Node.js Developer' },
+  { value: '.NET Developer', label: '.NET Developer' },
+  { value: 'Backend Developer', label: 'Backend Developer' },
+  { value: 'API Developer', label: 'API Developer' },
+  { value: 'Microservices Developer', label: 'Microservices Developer' },
+  
+  // Frontend Development
+  { value: 'Frontend Developer', label: 'Frontend Developer' },
+  { value: 'React Developer', label: 'React Developer' },
+  { value: 'Angular Developer', label: 'Angular Developer' },
+  { value: 'Vue.js Developer', label: 'Vue.js Developer' },
+  { value: 'JavaScript Developer', label: 'JavaScript Developer' },
+  { value: 'TypeScript Developer', label: 'TypeScript Developer' },
+  { value: 'UI Developer', label: 'UI Developer' },
+  
+  // Full Stack Development
+  { value: 'Full Stack Developer', label: 'Full Stack Developer' },
+  { value: 'Full Stack Java Developer', label: 'Full Stack Java Developer' },
+  { value: 'Full Stack Python Developer', label: 'Full Stack Python Developer' },
+  { value: 'MERN Stack Developer', label: 'MERN Stack Developer' },
+  { value: 'MEAN Stack Developer', label: 'MEAN Stack Developer' },
+  
+  // Mobile Development
+  { value: 'Mobile Developer', label: 'Mobile Developer' },
+  { value: 'Android Developer', label: 'Android Developer' },
+  { value: 'iOS Developer', label: 'iOS Developer' },
+  { value: 'React Native Developer', label: 'React Native Developer' },
+  { value: 'Flutter Developer', label: 'Flutter Developer' },
+  
+  // Cloud & Infrastructure
+  { value: 'Cloud Engineer', label: 'Cloud Engineer' },
+  { value: 'AWS Engineer', label: 'AWS Engineer' },
+  { value: 'Azure Engineer', label: 'Azure Engineer' },
+  { value: 'GCP Engineer', label: 'GCP Engineer' },
+  { value: 'Cloud Architect', label: 'Cloud Architect' },
+  
+  // DevOps & SRE
+  { value: 'DevOps Engineer', label: 'DevOps Engineer' },
+  { value: 'Site Reliability Engineer', label: 'Site Reliability Engineer' },
+  { value: 'Infrastructure Engineer', label: 'Infrastructure Engineer' },
+  { value: 'CI/CD Engineer', label: 'CI/CD Engineer' },
+  { value: 'Kubernetes Engineer', label: 'Kubernetes Engineer' },
+  
+  // Data & Analytics
+  { value: 'Data Engineer', label: 'Data Engineer' },
+  { value: 'Data Scientist', label: 'Data Scientist' },
+  { value: 'Machine Learning Engineer', label: 'Machine Learning Engineer' },
+  { value: 'AI Engineer', label: 'AI Engineer' },
+  { value: 'Big Data Engineer', label: 'Big Data Engineer' },
+  { value: 'Data Analyst', label: 'Data Analyst' },
+  { value: 'Business Intelligence Developer', label: 'Business Intelligence Developer' },
+  
+  // Testing & Quality Assurance
+  { value: 'QA Engineer', label: 'QA Engineer' },
+  { value: 'Automation Test Engineer', label: 'Automation Test Engineer' },
+  { value: 'Performance Test Engineer', label: 'Performance Test Engineer' },
+  { value: 'Manual Test Engineer', label: 'Manual Test Engineer' },
+  { value: 'SDET (Software Development Engineer in Test)', label: 'SDET (Software Development Engineer in Test)' },
+  
+  // Architecture & Leadership
+  { value: 'Software Architect', label: 'Software Architect' },
+  { value: 'Solution Architect', label: 'Solution Architect' },
+  { value: 'Enterprise Architect', label: 'Enterprise Architect' },
+  { value: 'Technical Lead', label: 'Technical Lead' },
 ];
+
+const relocateOptions = [
+  { value: 'Yes', label: 'Yes' },
+  { value: 'No', label: 'No' },
+];
+
+const yearsOptions = Array.from({ length: 31 }, (_, i) => ({
+  value: i.toString(),
+  label: i === 0 ? '0' : i === 1 ? '1 year' : `${i} years`
+}));
+
+const monthsOptions = Array.from({ length: 12 }, (_, i) => ({
+  value: i.toString(),
+  label: i === 0 ? '0' : i === 1 ? '1 month' : `${i} months`
+}));
 
 const currentCtcOptions = [
   { value: '2-4 Lakhs', label: '2-4 Lakhs' },
@@ -46,13 +124,6 @@ const expectedCtcOptions = [
   { value: '28-30 Lakhs', label: '28-30 Lakhs' },
 ];
 
-const noticePeriodOptions = [
-  { value: 'Up to 15 days', label: 'Up to 15 days' },
-  { value: '15-30 days', label: '15-30 days' },
-  { value: '1-2 months', label: '1-2 months' },
-  { value: '2-3 months', label: '2-3 months' },
-];
-
 const JobApplication = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -64,19 +135,21 @@ const JobApplication = () => {
   const formTopRef = useRef(null);
   const fieldRefs = useRef({});
 
-  const { control, handleSubmit, setValue, formState: { errors } } = useForm({
+  const { control, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     defaultValues: {
-      fullName: '',
+      firstName: '',
+      lastName: '',
       email: '',
-      phoneNumber: '',
-      role: '',
-      experience: '',
-      address: '',
+      contact: '',
+      roleApplied: '',
+      location: '',
+      skillSet: [],
+      experienceYears: '',
+      experienceMonths: '',
       currentCtc: '',
       expectedCtc: '',
-      noticePeriod: '',
-      currentCompany: '',
-      consentAccepted: false
+      readyToRelocate: '',
+      aboutYourself: ''
     }
   });
 
@@ -88,9 +161,15 @@ const JobApplication = () => {
         email: user.email,
         mobile: user.mobile
       });
-      setValue('fullName', user.name || '');
+      // Split full name into first and last name
+      const nameParts = (user.name || '').split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      
+      setValue('firstName', firstName);
+      setValue('lastName', lastName);
       setValue('email', user.email || '');
-      setValue('phoneNumber', user.mobile || '');
+      setValue('contact', user.mobile || '');
     } else {
       console.warn('[JobApplication] No user data available for auto-fill');
     }
@@ -101,8 +180,37 @@ const JobApplication = () => {
     setIsLoading(true);
 
     try {
+      // Validate experience (can't be 0 years and 0 months)
+      const years = parseInt(data.experienceYears, 10) || 0;
+      const months = parseInt(data.experienceMonths, 10) || 0;
+      
+      if (years === 0 && months === 0) {
+        toast.error('Experience must be at least 1 month');
+        setIsLoading(false);
+        return;
+      }
+
+      // Format experience as "X Years Y Months"
+      const formattedExperience = `${years} Years ${months} Months`;
+      
+      // Convert skills array to comma-separated string
+      const skillsString = Array.isArray(data.skillSet) 
+        ? data.skillSet.join(', ') 
+        : data.skillSet;
+      
+      // Create submission data with formatted experience and skills
+      const submissionData = {
+        ...data,
+        yearsOfExperience: formattedExperience,
+        skillSet: skillsString
+      };
+      
+      // Remove the split fields from submission
+      delete submissionData.experienceYears;
+      delete submissionData.experienceMonths;
+
       // Delegate all business logic to service layer
-      await submitApplication(data, resume, roleOptions);
+      await submitApplication(submissionData, resume);
 
       toast.success('Application submitted successfully!');
       resetForm();
@@ -121,17 +229,23 @@ const JobApplication = () => {
 
   const resetForm = () => {
     setResume(null);
-    setValue('fullName', user?.name || '');
+    const nameParts = (user?.name || '').split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
+    
+    setValue('firstName', firstName);
+    setValue('lastName', lastName);
     setValue('email', user?.email || '');
-    setValue('phoneNumber', user?.mobile || '');
-    setValue('role', '');
-    setValue('experience', '');
-    setValue('address', '');
+    setValue('contact', user?.mobile || '');
+    setValue('location', '');
+    setValue('roleApplied', '');
+    setValue('skillSet', []);
+    setValue('experienceYears', '');
+    setValue('experienceMonths', '');
     setValue('currentCtc', '');
     setValue('expectedCtc', '');
-    setValue('noticePeriod', '');
-    setValue('currentCompany', '');
-    setValue('consentAccepted', false);
+    setValue('readyToRelocate', '');
+    setValue('aboutYourself', '');
   };
 
   const handleLogout = () => {
@@ -172,17 +286,19 @@ const JobApplication = () => {
 
   const getFieldLabel = (fieldName) => {
     const labels = {
-      fullName: 'Full Name',
-      email: 'Email Address',
-      phoneNumber: 'Phone Number',
-      role: 'Role Applying For',
-      experience: 'Years of Experience',
-      address: 'Address',
+      firstName: 'First Name',
+      lastName: 'Last Name',
+      email: 'Email ID',
+      contact: 'Contact',
+      roleApplied: 'Role Applying For',
+      location: 'Location',
+      skillSet: 'Skill Set',
+      experienceYears: 'Years of Experience',
+      experienceMonths: 'Months of Experience',
       currentCtc: 'Current CTC',
       expectedCtc: 'Expected CTC',
-      noticePeriod: 'Notice Period',
-      currentCompany: 'Current Company',
-      consentAccepted: 'Consent Confirmation'
+      readyToRelocate: 'Ready to Relocate',
+      aboutYourself: 'About Yourself'
     };
     return labels[fieldName] || fieldName;
   };
@@ -199,7 +315,7 @@ const JobApplication = () => {
   }, [errors]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-purple-50 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
 
       <div className="max-w-6xl mx-auto relative z-10">
         {/* Header */}
@@ -290,17 +406,17 @@ const JobApplication = () => {
 
               {/* Form Fields - Single Column Layout */}
               <div className="space-y-8">
-                {/* Full Name */}
-                <div ref={el => fieldRefs.current.fullName = el}>
+                {/* First Name */}
+                <div ref={el => fieldRefs.current.firstName = el}>
                   <Controller
-                    name="fullName"
+                    name="firstName"
                     control={control}
-                    rules={{ required: 'Full name is required' }}
+                    rules={{ required: 'First name is required' }}
                     render={({ field }) => (
                       <InputField
-                        label="Full Name"
+                        label="First Name"
                         icon={User}
-                        error={errors.fullName?.message}
+                        error={errors.firstName?.message}
                         value={field.value}
                         onChange={field.onChange}
                         disabled={!!user?.name}
@@ -310,7 +426,27 @@ const JobApplication = () => {
                   />
                 </div>
 
-                {/* Email */}
+                {/* Last Name */}
+                <div ref={el => fieldRefs.current.lastName = el}>
+                  <Controller
+                    name="lastName"
+                    control={control}
+                    rules={{ required: 'Last name is required' }}
+                    render={({ field }) => (
+                      <InputField
+                        label="Last Name"
+                        icon={User}
+                        error={errors.lastName?.message}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={!!user?.name}
+                        required
+                      />
+                    )}
+                  />
+                </div>
+
+                {/* Email ID */}
                 <div ref={el => fieldRefs.current.email = el}>
                   <Controller
                     name="email"
@@ -324,7 +460,7 @@ const JobApplication = () => {
                     }}
                     render={({ field }) => (
                       <InputField
-                        label="Email Address"
+                        label="Email ID"
                         type="email"
                         icon={Mail}
                         error={errors.email?.message}
@@ -337,24 +473,24 @@ const JobApplication = () => {
                   />
                 </div>
 
-                {/* Phone Number */}
-                <div ref={el => fieldRefs.current.phoneNumber = el}>
+                {/* Contact */}
+                <div ref={el => fieldRefs.current.contact = el}>
                   <Controller
-                    name="phoneNumber"
+                    name="contact"
                     control={control}
                     rules={{
-                      required: 'Phone number is required',
+                      required: 'Contact number is required',
                       pattern: {
                         value: /^[0-9]{10}$/,
-                        message: 'Invalid phone number (10 digits)'
+                        message: 'Invalid contact number (10 digits)'
                       }
                     }}
                     render={({ field }) => (
                       <InputField
-                        label="Phone Number"
+                        label="Contact"
                         type="tel"
                         icon={Phone}
-                        error={errors.phoneNumber?.message}
+                        error={errors.contact?.message}
                         value={field.value}
                         onChange={field.onChange}
                         required
@@ -363,19 +499,17 @@ const JobApplication = () => {
                   />
                 </div>
 
-                {/* Role */}
-                <div ref={el => fieldRefs.current.role = el}>
+                {/* Role Applying For */}
+                <div ref={el => fieldRefs.current.roleApplied = el}>
                   <Controller
-                    name="role"
+                    name="roleApplied"
                     control={control}
-                    rules={{ required: 'Please select a role' }}
+                    rules={{ required: 'Role applying for is required' }}
                     render={({ field }) => (
                       <Dropdown
                         label="Role Applying For"
-                        icon={Briefcase}
-                        options={roleOptions}
-                        placeholder="Select a role"
-                        error={errors.role?.message}
+                        options={jobRoleOptions}
+                        error={errors.roleApplied?.message}
                         value={field.value}
                         onChange={field.onChange}
                         required
@@ -384,45 +518,152 @@ const JobApplication = () => {
                   />
                 </div>
 
-                {/* Years of Experience */}
-                <div ref={el => fieldRefs.current.experience = el}>
+                {/* Location */}
+                <div ref={el => fieldRefs.current.location = el}>
                   <Controller
-                    name="experience"
+                    name="location"
                     control={control}
-                    rules={{
-                      required: 'Experience is required',
-                      min: {
-                        value: 0,
-                        message: 'Experience must be a positive number'
-                      },
-                      validate: value =>
-                        Number.isInteger(Number(value)) || 'Please enter a whole number'
+                    rules={{ required: 'Location is required' }}
+                    render={({ field }) => (
+                      <InputField
+                        label="Location"
+                        icon={MapPin}
+                        error={errors.location?.message}
+                        value={field.value}
+                        onChange={field.onChange}
+                        required
+                      />
+                    )}
+                  />
+                </div>
+
+                {/* Skill Set */}
+                <div ref={el => fieldRefs.current.skillSet = el}>
+                  <Controller
+                    name="skillSet"
+                    control={control}
+                    rules={{ 
+                      validate: (value) => 
+                        (Array.isArray(value) && value.length > 0) || 'Please select at least one skill'
                     }}
                     render={({ field }) => (
-                      <InputField
-                        label="Years of Experience"
-                        type="number"
-                        icon={Award}
-                        error={errors.experience?.message}
+                      <SkillSelector
+                        label="Skill Set"
                         value={field.value}
                         onChange={field.onChange}
+                        error={errors.skillSet?.message}
                         required
                       />
                     )}
                   />
                 </div>
 
-                {/* Current Company */}
-                <div ref={el => fieldRefs.current.currentCompany = el}>
+                {/* Total Experience - Years and Months */}
+                <div className="space-y-3">
+                  <label className="block text-sm font-medium text-slate-700">
+                    Total Experience <span className="text-red-600">*</span>
+                  </label>
+                  
+                  <div className="flex flex-wrap items-start gap-4">
+                    {/* Years Dropdown */}
+                    <div className="flex-1 min-w-[200px]" ref={el => fieldRefs.current.experienceYears = el}>
+                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                        Years
+                      </label>
+                      <Controller
+                        name="experienceYears"
+                        control={control}
+                        rules={{ required: 'Years is required' }}
+                        render={({ field }) => (
+                          <div className="relative">
+                            <select
+                              value={field.value}
+                              onChange={field.onChange}
+                              className={`
+                                w-full appearance-none bg-white border-2 rounded-xl px-4 py-3
+                                outline-none cursor-pointer text-slate-900 font-medium text-base pr-10
+                                transition-all duration-200
+                                hover:border-slate-400
+                                focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100
+                                ${errors.experienceYears 
+                                  ? 'border-red-400 focus:border-red-500 focus:ring-red-100' 
+                                  : 'border-slate-200'
+                                }
+                              `}
+                            >
+                              <option value="">Select years</option>
+                              {yearsOptions.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" size={20} />
+                          </div>
+                        )}
+                      />
+                      {errors.experienceYears && (
+                        <p className="text-red-600 text-xs mt-1.5">{errors.experienceYears.message}</p>
+                      )}
+                    </div>
+
+                    {/* Months Dropdown */}
+                    <div className="flex-1 min-w-[200px]" ref={el => fieldRefs.current.experienceMonths = el}>
+                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                        Months
+                      </label>
+                      <Controller
+                        name="experienceMonths"
+                        control={control}
+                        rules={{ required: 'Months is required' }}
+                        render={({ field }) => (
+                          <div className="relative">
+                            <select
+                              value={field.value}
+                              onChange={field.onChange}
+                              className={`
+                                w-full appearance-none bg-white border-2 rounded-xl px-4 py-3
+                                outline-none cursor-pointer text-slate-900 font-medium text-base pr-10
+                                transition-all duration-200
+                                hover:border-slate-400
+                                focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100
+                                ${errors.experienceMonths 
+                                  ? 'border-red-400 focus:border-red-500 focus:ring-red-100' 
+                                  : 'border-slate-200'
+                                }
+                              `}
+                            >
+                              <option value="">Select months</option>
+                              {monthsOptions.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" size={20} />
+                          </div>
+                        )}
+                      />
+                      {errors.experienceMonths && (
+                        <p className="text-red-600 text-xs mt-1.5">{errors.experienceMonths.message}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Current CTC */}
+                <div ref={el => fieldRefs.current.currentCtc = el}>
                   <Controller
-                    name="currentCompany"
+                    name="currentCtc"
                     control={control}
-                    rules={{ required: 'Current company is required' }}
+                    rules={{ required: 'Current CTC is required' }}
                     render={({ field }) => (
-                      <InputField
-                        label="Current Company"
-                        icon={Building2}
-                        error={errors.currentCompany?.message}
+                      <Dropdown
+                        label="Current CTC"
+                        icon={IndianRupee}
+                        options={currentCtcOptions}
+                        placeholder="Select current CTC"
+                        error={errors.currentCtc?.message}
                         value={field.value}
                         onChange={field.onChange}
                         required
@@ -430,92 +671,66 @@ const JobApplication = () => {
                     )}
                   />
                 </div>
-              </div>
 
-              {/* Compensation & Availability Fields */}
-              <div className="space-y-8">
-                  {/* Current CTC */}
-                  <div ref={el => fieldRefs.current.currentCtc = el}>
-                    <Controller
-                      name="currentCtc"
-                      control={control}
-                      rules={{ required: 'Current CTC is required' }}
-                      render={({ field }) => (
-                        <Dropdown
-                          label="Current CTC"
-                          icon={IndianRupee}
-                          options={currentCtcOptions}
-                          placeholder="Select current CTC"
-                          error={errors.currentCtc?.message}
-                          value={field.value}
-                          onChange={field.onChange}
-                          required
-                        />
-                      )}
-                    />
-                  </div>
-
-                  {/* Expected CTC */}
-                  <div ref={el => fieldRefs.current.expectedCtc = el}>
-                    <Controller
-                      name="expectedCtc"
-                      control={control}
-                      rules={{ required: 'Expected CTC is required' }}
-                      render={({ field }) => (
-                        <Dropdown
-                          label="Expected CTC"
-                          icon={IndianRupee}
-                          options={expectedCtcOptions}
-                          placeholder="Select expected CTC"
-                          error={errors.expectedCtc?.message}
-                          value={field.value}
-                          onChange={field.onChange}
-                          required
-                        />
-                      )}
-                    />
-                  </div>
-
-                  {/* Notice Period */}
-                  <div ref={el => fieldRefs.current.noticePeriod = el}>
-                    <Controller
-                      name="noticePeriod"
-                      control={control}
-                      rules={{ required: 'Notice period is required' }}
-                      render={({ field }) => (
-                        <Dropdown
-                          label="Notice Period"
-                          icon={Clock}
-                          options={noticePeriodOptions}
-                          placeholder="Select notice period"
-                          error={errors.noticePeriod?.message}
-                          value={field.value}
-                          onChange={field.onChange}
-                          required
-                        />
-                      )}
-                    />
-                  </div>
+                {/* Expected CTC */}
+                <div ref={el => fieldRefs.current.expectedCtc = el}>
+                  <Controller
+                    name="expectedCtc"
+                    control={control}
+                    rules={{ required: 'Expected CTC is required' }}
+                    render={({ field }) => (
+                      <Dropdown
+                        label="Expected CTC"
+                        icon={IndianRupee}
+                        options={expectedCtcOptions}
+                        placeholder="Select expected CTC"
+                        error={errors.expectedCtc?.message}
+                        value={field.value}
+                        onChange={field.onChange}
+                        required
+                      />
+                    )}
+                  />
                 </div>
 
-              {/* Address Field */}
-              <div ref={el => fieldRefs.current.address = el}>
-                <Controller
-                  name="address"
-                  control={control}
-                  rules={{ required: 'Address is required' }}
-                  render={({ field }) => (
-                    <TextAreaField
-                      label="Address"
-                      icon={MapPin}
-                      error={errors.address?.message}
-                      value={field.value}
-                      onChange={field.onChange}
-                      rows={3}
-                      required
-                    />
-                  )}
-                />
+                {/* Ready to Relocate */}
+                <div ref={el => fieldRefs.current.readyToRelocate = el}>
+                  <Controller
+                    name="readyToRelocate"
+                    control={control}
+                    rules={{ required: 'Ready to relocate is required' }}
+                    render={({ field }) => (
+                      <Dropdown
+                        label="Ready to Relocate"
+                        options={relocateOptions}
+                        error={errors.readyToRelocate?.message}
+                        value={field.value}
+                        onChange={field.onChange}
+                        required
+                      />
+                    )}
+                  />
+                </div>
+
+                {/* About Yourself */}
+                <div ref={el => fieldRefs.current.aboutYourself = el}>
+                  <Controller
+                    name="aboutYourself"
+                    control={control}
+                    rules={{ required: 'About yourself is required' }}
+                    render={({ field }) => (
+                      <TextAreaField
+                        label="About Yourself"
+                        icon={FileText}
+                        error={errors.aboutYourself?.message}
+                        value={field.value}
+                        onChange={field.onChange}
+                        rows={4}
+                        required
+                      />
+                    )}
+                  />
+                </div>
               </div>
 
               {/* Resume Upload */}
@@ -523,31 +738,6 @@ const JobApplication = () => {
                 <UploadBox
                   onFileSelect={setResume}
                   error={!resume && errors.resume?.message}
-                />
-              </div>
-
-              {/* Consent Checkbox */}
-              <div ref={el => fieldRefs.current.consentAccepted = el} className="pt-6">
-                <Controller
-                  name="consentAccepted"
-                  control={control}
-                  rules={{
-                    required: 'You must accept consent before submitting',
-                    validate: value => value === true || 'You must accept consent before submitting'
-                  }}
-                  render={({ field }) => (
-                    <div>
-                      <Checkbox
-                        label="I confirm that the above details provided are correct and I agree to receive communication regarding this job application via email or message."
-                        checked={field.value}
-                        onChange={field.onChange}
-                        error={errors.consentAccepted?.message}
-                      />
-                      {errors.consentAccepted && (
-                        <p className="mt-2 text-sm text-red-400">{errors.consentAccepted.message}</p>
-                      )}
-                    </div>
-                  )}
                 />
               </div>
 

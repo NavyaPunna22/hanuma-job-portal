@@ -44,25 +44,23 @@ const validateResumeFile = (file) => {
 /**
  * Build application DTO from form data
  * @param {Object} formData - Raw form data
- * @param {Array} roleOptions - Role options for label lookup
  * @returns {Object} Application DTO
  */
-const buildApplicationDto = (formData, roleOptions) => {
-  const selectedRole = roleOptions.find(opt => opt.value === formData.role);
-  const roleLabel = selectedRole ? selectedRole.label : formData.role;
-
+const buildApplicationDto = (formData) => {
   return {
-    fullName: formData.fullName,
+    firstName: formData.firstName,
+    lastName: formData.lastName,
     email: formData.email,
-    phoneNumber: formData.phoneNumber,
-    roleApplied: roleLabel,
-    yearsOfExperience: parseInt(formData.experience, 10),
-    address: formData.address,
+    contact: formData.contact,
+    roleApplied: formData.roleApplied,
+    location: formData.location,
+    skillSet: formData.skillSet,
+    yearsOfExperience: formData.yearsOfExperience, // Send as formatted string "X Years Y Months"
+    currentExperienceYears: formData.currentExperienceYears, // Send current experience in years (integer)
     currentCtc: formData.currentCtc,
     expectedCtc: formData.expectedCtc,
-    noticePeriod: formData.noticePeriod,
-    currentCompany: formData.currentCompany || '',
-    consentAccepted: formData.consentAccepted
+    readyToRelocate: formData.readyToRelocate,
+    aboutYourself: formData.aboutYourself
   };
 };
 
@@ -70,19 +68,18 @@ const buildApplicationDto = (formData, roleOptions) => {
  * Submit a job application
  * @param {Object} formData - Form data from the application form
  * @param {File} resumeFile - The resume file
- * @param {Array} roleOptions - Role options for label lookup
  * @returns {Promise<Object>} The created application
  * @throws {ValidationError} If validation fails
  * @throws {Error} If API call fails
  */
-export const submitApplication = async (formData, resumeFile, roleOptions) => {
+export const submitApplication = async (formData, resumeFile) => {
   console.log('[ApplicationService] Starting application submission');
 
   // Validate resume file
   validateResumeFile(resumeFile);
 
   // Build DTO
-  const applicationDto = buildApplicationDto(formData, roleOptions);
+  const applicationDto = buildApplicationDto(formData);
   console.log('[ApplicationService] Application DTO:', applicationDto);
 
   // Submit to API

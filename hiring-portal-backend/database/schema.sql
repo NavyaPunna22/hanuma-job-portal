@@ -22,19 +22,27 @@ CREATE TABLE IF NOT EXISTS users (
 -- Create Job Applications Table
 CREATE TABLE IF NOT EXISTS job_applications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    full_name VARCHAR(100) NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL,
-    mobile_number VARCHAR(15),
-    phone_number VARCHAR(15) NOT NULL,
+    contact VARCHAR(15) NOT NULL,
     role_applied VARCHAR(100) NOT NULL,
-    years_of_experience INT NOT NULL CHECK (years_of_experience >= 0),
-    address TEXT NOT NULL,
-    consent_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+    location TEXT NOT NULL,
+    skill_set TEXT NOT NULL,
+    years_of_experience VARCHAR(50) NOT NULL COMMENT 'Original experience in "X Years Y Months" format',
+    current_experience_years INT NULL COMMENT 'Calculated current experience in years only (no decimals)',
+    current_ctc VARCHAR(50) NOT NULL,
+    expected_ctc VARCHAR(50) NOT NULL,
+    ready_to_relocate VARCHAR(10) NOT NULL DEFAULT 'No',
+    about_yourself TEXT NOT NULL,
     resume_file_path VARCHAR(500) NOT NULL,
     application_status VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED',
     applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_email (email),
     INDEX idx_role_applied (role_applied),
-    INDEX idx_application_status (application_status)
+    INDEX idx_application_status (application_status),
+    INDEX idx_years_experience (years_of_experience),
+    INDEX idx_current_experience (current_experience_years)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Insert Default Admin User (password: admin123)

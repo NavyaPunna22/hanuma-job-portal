@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.*;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 @Slf4j
@@ -59,13 +58,13 @@ public class FileController {
         }
     }
 
-    @GetMapping("/{fileName:.+}")
+    @GetMapping("/view/{fileName:.+}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Download or view uploaded file (Admin only)")
-    public ResponseEntity<Resource> downloadFile(@PathVariable String fileName) {
+    @Operation(summary = "View uploaded file inline in browser (Admin only)")
+    public ResponseEntity<Resource> viewFile(@PathVariable String fileName) {
         try {
             log.info("[FileController] ========================================");
-            log.info("[FileController] Request to serve file: {}", fileName);
+            log.info("[FileController] Request to VIEW file: {}", fileName);
             
             // Get file path
             Path filePath = fileStorageService.getFileStorageLocation().resolve(fileName).normalize();
@@ -75,34 +74,22 @@ public class FileController {
             File file = filePath.toFile();
             if (!file.exists()) {
                 log.error("[FileController] File not found at path: {}", filePath.toAbsolutePath());
-                log.error("[FileController] File exists check: {}", file.exists());
-                log.error("[FileController] File can read check: {}", file.canRead());
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
             }
             
             log.info("[FileController] File exists: {}, Size: {} bytes", file.exists(), file.length());
             
             // Determine content type
-            String contentType;
-            if (fileName.toLowerCase().endsWith(".pdf")) {
-                contentType = "application/pdf";
-            } else if (fileName.toLowerCase().endsWith(".doc")) {
-                contentType = "application/msword";
-            } else if (fileName.toLowerCase().endsWith(".docx")) {
-                contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-            } else {
-                contentType = "application/octet-stream";
-            }
-            
+            String contentType = determineContentType(fileName);
             log.info("[FileController] Content type: {}", contentType);
             
             // Create input stream resource
             InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
             
-            log.info("[FileController] Successfully serving file: {}", fileName);
+            log.info("[FileController] Successfully serving file for VIEW: {}", fileName);
             log.info("[FileController] ========================================");
             
-            // Return file with inline disposition for viewing in browser
+            // Return file with INLINE disposition for viewing in browser
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(contentType))
                     .contentLength(file.length())
@@ -120,6 +107,74 @@ public class FileController {
             log.error("[FileController] Error serving file: {}", fileName, ex);
             log.error("[FileController] ========================================");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @GetMapping("/download/{fileName:.+}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Download uploaded file as attachment (Admin only)")
+    public ResponseEntity<Resource> downloadFile(@PathVariable String fileName) {
+        try {
+            log.info("[FileController] ========================================");
+            log.info("[FileController] Request to DOWNLOAD file: {}", fileName);
+            
+            // Get file path
+            Path filePath = fileStorageService.getFileStorageLocation().resolve(fileName).normalize();
+            log.info("[FileController] Full file path: {}", filePath.toAbsolutePath());
+            
+            // Check if file exists
+            File file = filePath.toFile();
+            if (!file.exists()) {
+                log.error("[FileController] File not found at path: {}", filePath.toAbsolutePath());
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+            }
+            
+            log.info("[FileController] File exists: {}, Size: {} bytes", file.exists(), file.length());
+            
+            // Determine content type
+            String contentType = determineContentType(fileName);
+            log.info("[FileController] Content type: {}", contentType);
+            
+            // Create input stream resource
+            InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
+            
+            log.info("[FileController] Successfully serving file for DOWNLOAD: {}", fileName);
+            log.info("[FileController] ========================================");
+            
+            // Return file with ATTACHMENT disposition to force download
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .contentLength(file.length())
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                    .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate")
+                    .header(HttpHeaders.PRAGMA, "no-cache")
+                    .header(HttpHeaders.EXPIRES, "0")
+                    .body(resource);
+                    
+        } catch (FileNotFoundException ex) {
+            log.error("[FileController] File not found: {}", fileName, ex);
+            log.error("[FileController] ========================================");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        } catch (Exception ex) {
+            log.error("[FileController] Error serving file: {}", fileName, ex);
+            log.error("[FileController] ========================================");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Helper method to determine content type based on file extension
+     */
+    private String determineContentType(String fileName) {
+        String lowerCaseFileName = fileName.toLowerCase();
+        if (lowerCaseFileName.endsWith(".pdf")) {
+            return "application/pdf";
+        } else if (lowerCaseFileName.endsWith(".doc")) {
+            return "application/msword";
+        } else if (lowerCaseFileName.endsWith(".docx")) {
+            return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        } else {
+            return "application/octet-stream";
         }
     }
 }

@@ -11,8 +11,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "job_applications",
         indexes = {
-                @Index(name = "idx_role_applied", columnList = "role_applied"),
-                @Index(name = "idx_application_status", columnList = "application_status")
+                @Index(name = "idx_email", columnList = "email"),
+                @Index(name = "idx_application_status", columnList = "application_status"),
+                @Index(name = "idx_years_experience", columnList = "years_of_experience")
         })
 @Data
 @NoArgsConstructor
@@ -23,40 +24,44 @@ public class JobApplication {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String fullName;
+    @Column(name = "first_name", nullable = false)
+    private String firstName;
+
+    @Column(name = "last_name", nullable = false)
+    private String lastName;
 
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "mobile_number")
-    private String mobileNumber;
+    @Column(nullable = false)
+    private String contact;
 
-    private String phoneNumber;
-
-    @Column(nullable = false, name = "role_applied")
+    @Column(name = "role_applied", nullable = false)
     private String roleApplied;
 
-    @Column(nullable = false)
-    private Integer yearsOfExperience;
-
     @Column(nullable = false, columnDefinition = "TEXT")
-    private String address;
+    private String location;
 
-    @Column(name = "current_ctc")
+    @Column(name = "skill_set", nullable = false, columnDefinition = "TEXT")
+    private String skillSet;
+
+    @Column(name = "years_of_experience", nullable = false, length = 50)
+    private String yearsOfExperience;
+
+    @Column(name = "current_experience_years", nullable = true)
+    private Integer currentExperienceYears;
+
+    @Column(name = "current_ctc", nullable = false)
     private String currentCtc;
 
-    @Column(name = "expected_ctc")
+    @Column(name = "expected_ctc", nullable = false)
     private String expectedCtc;
 
-    @Column(name = "notice_period")
-    private String noticePeriod;
+    @Column(name = "ready_to_relocate", nullable = false)
+    private String readyToRelocate = "No";
 
-    @Column(name = "current_company")
-    private String currentCompany;
-
-    @Column(nullable = false, name = "consent_accepted")
-    private Boolean consentAccepted = false;
+    @Column(name = "about_yourself", nullable = false, columnDefinition = "TEXT")
+    private String aboutYourself;
 
     @Column(nullable = false)
     private String resumeFilePath;

@@ -40,7 +40,6 @@ public class JobApplicationService implements IJobApplicationService {
         log.info("[Service] Creating job application for email: {}", request.getEmail());
 
         // Business validations
-        validateConsent(request.getConsentAccepted());
         validateResumeFile(resumeFile);
 
         // Store resume file
@@ -70,14 +69,13 @@ public class JobApplicationService implements IJobApplicationService {
     }
 
     @Override
-    public Page<JobApplicationDto> getAllApplications(String roleApplied, Integer yearsOfExperience,
+    public Page<JobApplicationDto> getAllApplications(Integer yearsOfExperience,
                                                        int page, int size, String sortBy, String sortDir) {
-        log.info("[Service] Fetching applications with filters - role={}, exp={}, page={}, size={}",
-                roleApplied, yearsOfExperience, page, size);
+        log.info("[Service] Fetching applications - page={}, size={}", page, size);
 
         Pageable pageable = buildPageable(page, size, sortBy, sortDir);
 
-        Page<JobApplication> applications = applicationRepository.findByFilters(roleApplied, yearsOfExperience, pageable);
+        Page<JobApplication> applications = applicationRepository.findAll(pageable);
         log.info("[Service] Found {} applications (page {} of {})",
                 applications.getContent().size(), applications.getNumber(), applications.getTotalPages());
 
@@ -108,12 +106,6 @@ public class JobApplicationService implements IJobApplicationService {
     }
 
     // ==================== Private Helper Methods ====================
-
-    private void validateConsent(Boolean consentAccepted) {
-        if (!Boolean.TRUE.equals(consentAccepted)) {
-            throw new BadRequestException(ErrorCode.CONSENT_REQUIRED, "You must accept consent before submitting");
-        }
-    }
 
     private void validateResumeFile(MultipartFile resumeFile) {
         if (resumeFile == null || resumeFile.isEmpty()) {

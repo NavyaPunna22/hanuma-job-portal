@@ -57,15 +57,14 @@ public class JobApplicationController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get all applications with filters (Admin only)")
     public ResponseEntity<ApiResponse<Page<JobApplicationDto>>> getAllApplications(
-            @RequestParam(required = false) String roleApplied,
             @RequestParam(required = false) Integer yearsOfExperience,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "100") int size,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "DESC") String sortDir) {
-        log.info("[Controller] GET /api/applications/admin - role={}, exp={}", roleApplied, yearsOfExperience);
+        log.info("[Controller] GET /api/applications/admin - exp={}", yearsOfExperience);
         return ResponseEntity.ok(ApiResponse.success("Applications retrieved successfully",
-                applicationService.getAllApplications(roleApplied, yearsOfExperience, page, size, sortBy, sortDir)));
+                applicationService.getAllApplications(yearsOfExperience, page, size, sortBy, sortDir)));
     }
 
     @GetMapping("/{id}")

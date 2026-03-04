@@ -19,7 +19,6 @@ public interface JobApplicationMapper {
      * Resume file path is set separately in service.
      */
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "mobileNumber", ignore = true)
     @Mapping(target = "resumeFilePath", ignore = true) // Set in service after file upload
     @Mapping(target = "applicationStatus", ignore = true) // Default in entity
     @Mapping(target = "appliedAt", ignore = true) // Auto-generated
@@ -40,10 +39,12 @@ public interface JobApplicationMapper {
      * Update existing JobApplication entity from request.
      */
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "mobileNumber", ignore = true)
     @Mapping(target = "resumeFilePath", ignore = true)
     @Mapping(target = "applicationStatus", ignore = true)
     @Mapping(target = "appliedAt", ignore = true)
     void updateEntityFromRequest(JobApplicationRequest request, @MappingTarget JobApplication entity);
+
+
 }
+
 

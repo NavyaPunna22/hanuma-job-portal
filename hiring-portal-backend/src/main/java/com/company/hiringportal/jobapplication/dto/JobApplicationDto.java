@@ -15,18 +15,19 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class JobApplicationDto {
     private Long id;
-    private String fullName;
+    private String firstName;
+    private String lastName;
     private String email;
-    private String mobileNumber;
-    private String phoneNumber;
+    private String contact;
     private String roleApplied;
-    private Integer yearsOfExperience;
-    private String address;
+    private String location;
+    private String skillSet;
+    private String yearsOfExperience; // Original stored experience (e.g., "2 Years 6 Months")
+    private Integer currentExperienceYears; // Current experience in years only (no decimals)
     private String currentCtc;
     private String expectedCtc;
-    private String noticePeriod;
-    private String currentCompany;
-    private Boolean consentAccepted;
+    private String readyToRelocate;
+    private String aboutYourself;
     private String resumeFilePath;
     private String applicationStatus;
     private LocalDateTime appliedAt;

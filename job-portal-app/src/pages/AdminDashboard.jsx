@@ -20,6 +20,7 @@ import {
   Phone,
   Calendar,
   Shield,
+  Eye,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -82,13 +83,20 @@ const AdminDashboard = () => {
           console.log('[AdminDashboard] Mapping application:', app);
           return {
             id: app.id,
-            name: app.fullName,
+            name: `${app.firstName || ''} ${app.lastName || ''}`.trim(),
             email: app.email,
-            mobile: app.phoneNumber || app.mobileNumber,
+            mobile: app.contact,
             role: app.roleApplied,
-            experience: app.yearsOfExperience,
+            experience: app.currentExperienceYears ?? 0,
+            location: app.location,
+            skillSet: app.skillSet,
+            currentCtc: app.currentCtc,
+            expectedCtc: app.expectedCtc,
+            readyToRelocate: app.readyToRelocate,
+            aboutYourself: app.aboutYourself,
             resumeFile: app.resumeFilePath,
-            resumeUrl: app.resumeFilePath ? `http://localhost:8083/uploads/${app.resumeFilePath}` : null,
+            resumeViewUrl: app.resumeFilePath ? `http://localhost:8083/uploads/view/${app.resumeFilePath}` : null,
+            resumeDownloadUrl: app.resumeFilePath ? `http://localhost:8083/uploads/download/${app.resumeFilePath}` : null,
             status: (app.applicationStatus || 'SUBMITTED').toUpperCase(),
             appliedAt: app.appliedAt,
           };
@@ -305,13 +313,20 @@ const AdminDashboard = () => {
 
       const mappedApplications = data.map(app => ({
         id: app.id,
-        name: app.fullName,
+        name: `${app.firstName || ''} ${app.lastName || ''}`.trim(),
         email: app.email,
-        mobile: app.phoneNumber || app.mobileNumber,
+        mobile: app.contact,
         role: app.roleApplied,
-        experience: app.yearsOfExperience,
+        experience: app.currentExperienceYears ?? 0,
+        location: app.location,
+        skillSet: app.skillSet,
+        currentCtc: app.currentCtc,
+        expectedCtc: app.expectedCtc,
+        readyToRelocate: app.readyToRelocate,
+        aboutYourself: app.aboutYourself,
         resumeFile: app.resumeFilePath,
-        resumeUrl: app.resumeFilePath ? `http://localhost:8083/uploads/${app.resumeFilePath}` : null,
+        resumeViewUrl: app.resumeFilePath ? `http://localhost:8083/uploads/view/${app.resumeFilePath}` : null,
+        resumeDownloadUrl: app.resumeFilePath ? `http://localhost:8083/uploads/download/${app.resumeFilePath}` : null,
         status: (app.applicationStatus || 'SUBMITTED').toUpperCase(),
         appliedAt: app.appliedAt,
       }));
@@ -658,7 +673,7 @@ const AdminDashboard = () => {
                         Role
                       </th>
                       <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                        Experience
+                        Current Exp
                       </th>
                       <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
                         Resume
@@ -693,121 +708,211 @@ const AdminDashboard = () => {
                               {app.experience} years
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <button
-                                onClick={async () => {
-                                  console.log('[AdminDashboard] ========================================');
-                                  console.log('[AdminDashboard] Opening resume for application:', app.id);
-                                  console.log('[AdminDashboard] Resume URL:', app.resumeUrl);
-                                  console.log('[AdminDashboard] Resume file:', app.resumeFile);
+                              <div className="flex items-center gap-2">
+                                {/* View Button */}
+                                <button
+                                  onClick={async () => {
+                                    console.log('[AdminDashboard] ========================================');
+                                    console.log('[AdminDashboard] Opening resume for VIEW:', app.id);
+                                    console.log('[AdminDashboard] Resume View URL:', app.resumeViewUrl);
 
-                                  if (app.resumeUrl && app.resumeFile) {
-                                    try {
-                                      // Get JWT token for authentication
-                                      const token = localStorage.getItem('token');
-                                      console.log('[AdminDashboard] Token exists:', !!token);
+                                    if (app.resumeViewUrl && app.resumeFile) {
+                                      try {
+                                        // Get JWT token for authentication
+                                        const token = localStorage.getItem('token');
 
-                                      if (!token) {
-                                        toast.error('Authentication token not found. Please login again.');
-                                        return;
-                                      }
-
-                                      console.log('[AdminDashboard] Fetching resume from:', app.resumeUrl);
-
-                                      // Show loading toast
-                                      const loadingToast = toast.loading('Loading resume...');
-
-                                      // Fetch the file with authentication
-                                      const response = await fetch(app.resumeUrl, {
-                                        method: 'GET',
-                                        headers: {
-                                          'Authorization': `Bearer ${token}`,
-                                          'Accept': 'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-                                        },
-                                        credentials: 'include'
-                                      });
-
-                                      console.log('[AdminDashboard] Response status:', response.status);
-                                      console.log('[AdminDashboard] Response ok:', response.ok);
-                                      console.log('[AdminDashboard] Response headers:', Object.fromEntries(response.headers.entries()));
-
-                                      if (!response.ok) {
-                                        const errorText = await response.text();
-                                        console.error('[AdminDashboard] Response error text:', errorText);
-                                        toast.dismiss(loadingToast);
-
-                                        if (response.status === 403) {
-                                          toast.error('Access denied. Admin privileges required.');
-                                        } else if (response.status === 404) {
-                                          toast.error('Resume file not found on server.');
-                                        } else if (response.status === 401) {
-                                          toast.error('Authentication failed. Please login again.');
-                                        } else {
-                                          toast.error(`Failed to load resume: ${response.status} ${response.statusText}`);
+                                        if (!token) {
+                                          toast.error('Authentication token not found. Please login again.');
+                                          return;
                                         }
+
+                                        console.log('[AdminDashboard] Fetching resume from:', app.resumeViewUrl);
+
+                                        // Show loading toast
+                                        const loadingToast = toast.loading('Loading resume...');
+
+                                        // Fetch the file with authentication
+                                        const response = await fetch(app.resumeViewUrl, {
+                                          method: 'GET',
+                                          headers: {
+                                            'Authorization': `Bearer ${token}`,
+                                            'Accept': 'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                                          },
+                                          credentials: 'include'
+                                        });
+
+                                        console.log('[AdminDashboard] Response status:', response.status);
+
+                                        if (!response.ok) {
+                                          toast.dismiss(loadingToast);
+                                          if (response.status === 403) {
+                                            toast.error('Access denied. Admin privileges required.');
+                                          } else if (response.status === 404) {
+                                            toast.error('Resume file not found on server.');
+                                          } else if (response.status === 401) {
+                                            toast.error('Authentication failed. Please login again.');
+                                          } else {
+                                            toast.error(`Failed to load resume: ${response.status}`);
+                                          }
+                                          console.log('[AdminDashboard] ========================================');
+                                          return;
+                                        }
+
+                                        // Get blob from response
+                                        const blob = await response.blob();
+                                        console.log('[AdminDashboard] Blob received, size:', blob.size);
+
+                                        if (blob.size === 0) {
+                                          toast.dismiss(loadingToast);
+                                          toast.error('Resume file is empty.');
+                                          console.log('[AdminDashboard] ========================================');
+                                          return;
+                                        }
+
+                                        // Create blob URL
+                                        const blobUrl = URL.createObjectURL(blob);
+
+                                        // Open in new tab
+                                        const previewWindow = window.open(blobUrl, '_blank');
+
+                                        if (previewWindow) {
+                                          console.log('[AdminDashboard] Resume opened successfully');
+                                          toast.dismiss(loadingToast);
+                                          toast.success('Resume opened for preview');
+
+                                          // Clean up blob URL after some time
+                                          setTimeout(() => {
+                                            URL.revokeObjectURL(blobUrl);
+                                          }, 60000);
+                                        } else {
+                                          toast.dismiss(loadingToast);
+                                          toast.error('Please allow pop-ups to view resumes');
+                                          URL.revokeObjectURL(blobUrl);
+                                        }
+
                                         console.log('[AdminDashboard] ========================================');
-                                        return;
-                                      }
 
-                                      // Get blob from response
-                                      const blob = await response.blob();
-                                      console.log('[AdminDashboard] Blob received, size:', blob.size, 'type:', blob.type);
-
-                                      if (blob.size === 0) {
-                                        toast.dismiss(loadingToast);
-                                        toast.error('Resume file is empty.');
+                                      } catch (error) {
+                                        console.error('[AdminDashboard] Error opening resume:', error);
                                         console.log('[AdminDashboard] ========================================');
-                                        return;
+                                        toast.error(`Failed to open resume: ${error.message}`);
                                       }
+                                    } else {
+                                      console.warn('[AdminDashboard] No resume available');
+                                      console.log('[AdminDashboard] ========================================');
+                                      toast.error('Resume not available');
+                                    }
+                                  }}
+                                  disabled={!app.resumeViewUrl || !app.resumeFile}
+                                  className={`px-3 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg font-medium hover:shadow-lg hover:scale-105 transition-all flex items-center gap-1.5 text-sm ${
+                                    !app.resumeViewUrl || !app.resumeFile ? 'opacity-50 cursor-not-allowed' : ''
+                                  }`}
+                                  title="View resume in browser"
+                                >
+                                  <Eye size={14} />
+                                  View
+                                </button>
 
-                                      // Create blob URL
-                                      const blobUrl = URL.createObjectURL(blob);
-                                      console.log('[AdminDashboard] Blob URL created:', blobUrl);
+                                {/* Download Button */}
+                                <button
+                                  onClick={async () => {
+                                    console.log('[AdminDashboard] ========================================');
+                                    console.log('[AdminDashboard] Downloading resume:', app.id);
+                                    console.log('[AdminDashboard] Resume Download URL:', app.resumeDownloadUrl);
 
-                                      // Open in new tab
-                                      const previewWindow = window.open(blobUrl, '_blank');
+                                    if (app.resumeDownloadUrl && app.resumeFile) {
+                                      try {
+                                        // Get JWT token for authentication
+                                        const token = localStorage.getItem('token');
 
-                                      if (previewWindow) {
-                                        console.log('[AdminDashboard] Resume opened successfully in new tab');
-                                        toast.dismiss(loadingToast);
-                                        toast.success('Resume opened for preview');
+                                        if (!token) {
+                                          toast.error('Authentication token not found. Please login again.');
+                                          return;
+                                        }
 
-                                        // Clean up blob URL after some time
+                                        console.log('[AdminDashboard] Downloading from:', app.resumeDownloadUrl);
+
+                                        // Show loading toast
+                                        const loadingToast = toast.loading('Downloading resume...');
+
+                                        // Fetch the file with authentication
+                                        const response = await fetch(app.resumeDownloadUrl, {
+                                          method: 'GET',
+                                          headers: {
+                                            'Authorization': `Bearer ${token}`,
+                                            'Accept': 'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                                          },
+                                          credentials: 'include'
+                                        });
+
+                                        console.log('[AdminDashboard] Response status:', response.status);
+
+                                        if (!response.ok) {
+                                          toast.dismiss(loadingToast);
+                                          if (response.status === 403) {
+                                            toast.error('Access denied. Admin privileges required.');
+                                          } else if (response.status === 404) {
+                                            toast.error('Resume file not found on server.');
+                                          } else if (response.status === 401) {
+                                            toast.error('Authentication failed. Please login again.');
+                                          } else {
+                                            toast.error(`Failed to download resume: ${response.status}`);
+                                          }
+                                          console.log('[AdminDashboard] ========================================');
+                                          return;
+                                        }
+
+                                        // Get blob from response
+                                        const blob = await response.blob();
+                                        console.log('[AdminDashboard] Blob received for download, size:', blob.size);
+
+                                        if (blob.size === 0) {
+                                          toast.dismiss(loadingToast);
+                                          toast.error('Resume file is empty.');
+                                          console.log('[AdminDashboard] ========================================');
+                                          return;
+                                        }
+
+                                        // Create blob URL and trigger download
+                                        const blobUrl = URL.createObjectURL(blob);
+                                        const link = document.createElement('a');
+                                        link.href = blobUrl;
+                                        link.download = app.resumeFile; // Use the actual filename
+                                        document.body.appendChild(link);
+                                        link.click();
+                                        document.body.removeChild(link);
+
+                                        // Clean up blob URL
                                         setTimeout(() => {
                                           URL.revokeObjectURL(blobUrl);
-                                          console.log('[AdminDashboard] Blob URL cleaned up');
-                                        }, 60000); // 1 minute
-                                      } else {
+                                        }, 100);
+
                                         toast.dismiss(loadingToast);
-                                        toast.error('Please allow pop-ups to view resumes');
-                                        URL.revokeObjectURL(blobUrl);
+                                        toast.success('Resume downloaded successfully');
+                                        console.log('[AdminDashboard] Resume downloaded:', app.resumeFile);
+                                        console.log('[AdminDashboard] ========================================');
+
+                                      } catch (error) {
+                                        console.error('[AdminDashboard] Error downloading resume:', error);
+                                        console.log('[AdminDashboard] ========================================');
+                                        toast.error(`Failed to download resume: ${error.message}`);
                                       }
-
+                                    } else {
+                                      console.warn('[AdminDashboard] No resume available');
                                       console.log('[AdminDashboard] ========================================');
-
-                                    } catch (error) {
-                                      console.error('[AdminDashboard] Error opening resume:', error);
-                                      console.error('[AdminDashboard] Error details:', {
-                                        message: error.message,
-                                        stack: error.stack,
-                                        name: error.name
-                                      });
-                                      console.log('[AdminDashboard] ========================================');
-                                      toast.error(`Failed to open resume: ${error.message}`);
+                                      toast.error('Resume not available');
                                     }
-                                  } else {
-                                    console.warn('[AdminDashboard] No resume available for application:', app.id);
-                                    console.log('[AdminDashboard] ========================================');
-                                    toast.error('Resume not available for this application');
-                                  }
-                                }}
-                                disabled={!app.resumeUrl || !app.resumeFile}
-                                className={`px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium hover:shadow-lg hover:scale-105 transition-all flex items-center gap-2 ${
-                                  !app.resumeUrl || !app.resumeFile ? 'opacity-50 cursor-not-allowed' : ''
-                                }`}
-                              >
-                                <Download size={14} />
-                                View Resume
-                              </button>
+                                  }}
+                                  disabled={!app.resumeDownloadUrl || !app.resumeFile}
+                                  className={`px-3 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg font-medium hover:shadow-lg hover:scale-105 transition-all flex items-center gap-1.5 text-sm ${
+                                    !app.resumeDownloadUrl || !app.resumeFile ? 'opacity-50 cursor-not-allowed' : ''
+                                  }`}
+                                  title="Download resume to your device"
+                                >
+                                  <Download size={14} />
+                                  Download
+                                </button>
+                              </div>
                             </td>
                           </motion.tr>
                         ))
