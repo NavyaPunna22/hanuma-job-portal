@@ -26,7 +26,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
 import LogoutModal from '../components/LogoutModal';
-import { applicationAPI, userAPI } from '../services/api';
+import { applicationAPI, userAPI, salaryDetailsAPI } from '../services/api';
 import { jobRoles } from '../data/jobRoles';
 
 const roleOptions = ['Roles', ...jobRoles.map(role => role.title)];
@@ -50,6 +50,9 @@ const AdminDashboard = () => {
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
   const [usersError, setUsersError] = useState(null);
   const [applicationsError, setApplicationsError] = useState(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanCompleted, setScanCompleted] = useState(false);
+  const [qualifiedApps, setQualifiedApps] = useState([]);
   const itemsPerPage = 10;
 
   // Load applications from MySQL database
@@ -189,6 +192,108 @@ const AdminDashboard = () => {
 
     fetchUsers();
   }, []);
+
+  // Load qualified applications from localStorage on mount
+  useEffect(() => {
+    const savedQualified = localStorage.getItem('qualifiedApplications');
+    const savedScanStatus = localStorage.getItem('atsScanCompleted');
+    
+    if (savedQualified && savedScanStatus === 'true') {
+      try {
+        const parsed = JSON.parse(savedQualified);
+        setQualifiedApps(parsed);
+        setScanCompleted(true);
+        console.log('[AdminDashboard] Loaded', parsed.length, 'qualified applications from localStorage');
+      } catch (error) {
+        console.error('[AdminDashboard] Error parsing qualified apps:', error);
+      }
+    }
+  }, []);
+
+  // ATS Scanning Logic - Scores and filters top 20% of applications
+  const handleATSScanning = async () => {
+    if (applications.length === 0) {
+      toast.error('No applications to scan');
+      return;
+    }
+
+    setIsScanning(true);
+    console.log('[AdminDashboard] ========================================');
+    console.log('[AdminDashboard] Starting ATS Scanning Process...');
+    console.log('[AdminDashboard] Total applications to analyze:', applications.length);
+
+    try {
+      // Simulate ATS scanning delay
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // ATS Scoring Algorithm
+      const scoredApplications = applications.map(app => {
+        let score = 0;
+
+        // 1. Experience Score (40% weight) - More experience = higher score
+        const experienceScore = Math.min(app.experience / 10, 1) * 40;
+        score += experienceScore;
+
+        // 2. Skills Match Score (30% weight) - Number of skills
+        const skillsArray = Array.isArray(app.skillSet) 
+          ? app.skillSet 
+          : (typeof app.skillSet === 'string' ? app.skillSet.split(',').map(s => s.trim()) : []);
+        const skillsScore = Math.min(skillsArray.length / 15, 1) * 30;
+        score += skillsScore;
+
+        // 3. CTC Growth Score (15% weight)
+        if (app.currentCtc && app.expectedCtc) {
+          const currentCtcNum = parseFloat(app.currentCtc) || 0;
+          const expectedCtcNum = parseFloat(app.expectedCtc) || 0;
+          const growth = expectedCtcNum - currentCtcNum;
+          const growthScore = Math.min(growth / currentCtcNum, 0.5) * 15;
+          score += growthScore;
+        }
+
+        // 4. Resume Completeness (15% weight)
+        if (app.resumeFile) score += 7.5;
+        if (app.aboutYourself && app.aboutYourself.length > 50) score += 7.5;
+
+        console.log(`[ATS] Candidate: ${app.name} | Role: ${app.role} | Score: ${score.toFixed(2)} | Exp: ${app.experience}y | Skills: ${skillsArray.length}`);
+
+        return {
+          ...app,
+          atsScore: parseFloat(score.toFixed(2))
+        };
+      });
+
+      // Sort by score (highest first)
+      scoredApplications.sort((a, b) => b.atsScore - a.atsScore);
+
+      // Select top 20%
+      const top20PercentCount = Math.ceil(scoredApplications.length * 0.2);
+      const qualified = scoredApplications.slice(0, top20PercentCount);
+
+      console.log('[AdminDashboard] ========================================');
+      console.log('[AdminDashboard] ATS Scanning Complete!');
+      console.log('[AdminDashboard] Total Applications Analyzed:', scoredApplications.length);
+      console.log('[AdminDashboard] Qualified Candidates (Top 20%):', qualified.length);
+      console.log('[AdminDashboard] Threshold Score:', qualified[qualified.length - 1]?.atsScore || 0);
+      console.log('[AdminDashboard] ========================================');
+
+      // Save to state and localStorage
+      setQualifiedApps(qualified);
+      setScanCompleted(true);
+      localStorage.setItem('qualifiedApplications', JSON.stringify(qualified));
+      localStorage.setItem('atsScanCompleted', 'true');
+
+      toast.success(`ATS Scanning Complete! ${qualified.length} candidates qualified (Top 20%)`, {
+        duration: 4000,
+        icon: '🎯',
+      });
+
+    } catch (error) {
+      console.error('[AdminDashboard] ATS Scanning Error:', error);
+      toast.error('ATS Scanning failed. Please try again.');
+    } finally {
+      setIsScanning(false);
+    }
+  };
 
   // All applications from database
   const allApplications = useMemo(() => {
@@ -449,7 +554,7 @@ const AdminDashboard = () => {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                 {[
                   { label: 'Total Applications', value: applications.length, color: 'from-blue-500 to-cyan-500', icon: FileText },
-                  { label: 'Qualified Candidates', value: applications.filter(app => app.experience >= 3).length, color: 'from-green-500 to-emerald-500', icon: Award },
+                  { label: 'Qualified Candidates', value: scanCompleted ? qualifiedApps.length : 'Run ATS', color: scanCompleted ? 'from-green-500 to-emerald-500' : 'from-gray-400 to-gray-500', icon: Award },
                   { label: 'Average Experience', value: applications.length > 0 ? `${Math.round(applications.reduce((sum, app) => sum + (app.experience || 0), 0) / applications.length)} years` : '0 years', color: 'from-yellow-500 to-orange-500', icon: TrendingUp },
                   { label: 'Active Roles', value: jobRoles.length, color: 'from-purple-500 to-pink-500', icon: LayoutDashboard },
                 ].map((stat, index) => (
@@ -473,21 +578,70 @@ const AdminDashboard = () => {
                 <GlassCard hover>
                   <div className="flex items-center justify-between p-6">
                     <div className="flex items-center gap-4">
-                      <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg">
+                      <div className={`p-3 rounded-xl shadow-lg ${scanCompleted ? 'bg-gradient-to-br from-green-500 to-emerald-600' : 'bg-gradient-to-br from-indigo-500 to-purple-600'}`}>
                         <Award size={32} className="text-white" />
                       </div>
                       <div>
                         <h3 className="text-xl font-bold text-slate-900 mb-1">
                           View Qualified Applications
                         </h3>
+                        {scanCompleted ? (
+                          <p className="text-slate-600 text-sm mt-1">
+                            {qualifiedApps.length} candidates qualified through ATS scanning (Top 20%)
+                          </p>
+                        ) : (
+                          <p className="text-slate-600 text-sm mt-1">
+                            Run ATS scanning first to identify qualified candidates
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (!scanCompleted) {
+                          toast.error('Please run ATS scanning first');
+                          return;
+                        }
+                        navigate('/admin/qualified-applications');
+                      }}
+                      disabled={!scanCompleted}
+                      className={`px-6 py-3 rounded-xl font-medium transition-all ${
+                        scanCompleted 
+                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:shadow-lg hover:scale-105' 
+                          : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                      }`}
+                    >
+                      {scanCompleted ? 'View Now' : 'Scan Required'}
+                    </button>
+                  </div>
+                </GlassCard>
+              </motion.div>
+
+              {/* Reviewed Applications Link */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="mb-8"
+              >
+                <GlassCard hover>
+                  <div className="flex items-center justify-between p-6">
+                    <div className="flex items-center gap-4">
+                      <div className="p-3 rounded-xl shadow-lg bg-gradient-to-br from-teal-500 to-cyan-600">
+                        <Eye size={32} className="text-white" />
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-bold text-slate-900 mb-1">
+                          View Reviewed Applicants
+                        </h3>
                         <p className="text-slate-600 text-sm mt-1">
-                          Browse experienced candidates across all open positions
+                          Candidates with salary expectations and interview schedules
                         </p>
                       </div>
                     </div>
                     <button
-                      onClick={() => navigate('/admin/qualified-applications')}
-                      className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg hover:scale-105 transition-all"
+                      onClick={() => navigate('/admin/reviewed-applications')}
+                      className="px-6 py-3 rounded-xl font-medium transition-all bg-gradient-to-r from-teal-600 to-cyan-600 text-white hover:shadow-lg hover:scale-105"
                     >
                       View Now
                     </button>
@@ -635,21 +789,26 @@ const AdminDashboard = () => {
                       </div>
                     </div>
 
-                    {/* Right Group: Refresh Button */}
+                    {/* Right Group: ATS Scanning Button */}
                     <button
-                      onClick={handleRefreshApplications}
-                      disabled={isRefreshing}
+                      onClick={handleATSScanning}
+                      disabled={isScanning}
                       className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center gap-2"
                     >
-                      {isRefreshing ? (
+                      {isScanning ? (
                         <>
                           <Loader2 size={18} className="animate-spin" />
-                          Refreshing...
+                          Scanning Applications...
+                        </>
+                      ) : scanCompleted ? (
+                        <>
+                          <Zap size={18} />
+                          Re-run ATS Scanning
                         </>
                       ) : (
                         <>
                           <Zap size={18} />
-                          Refresh from DB
+                          Start ATS Scanning
                         </>
                       )}
                     </button>

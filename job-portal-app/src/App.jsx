@@ -9,6 +9,8 @@ import JobApplication from './pages/JobApplication';
 import AdminDashboard from './pages/AdminDashboard';
 import QualifiedApplications from './pages/QualifiedApplications';
 import QualifiedApplicantsForRole from './pages/QualifiedApplicantsForRole';
+import ReviewedApplications from './pages/ReviewedApplications';
+import ReviewedApplicantsForRole from './pages/ReviewedApplicantsForRole';
 
 console.log('[App] Module loaded');
 console.log('[App] Components imported:', {
@@ -90,6 +92,24 @@ function App() {
             element={
               <ProtectedRoute adminOnly>
                 <QualifiedApplicantsForRole />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/reviewed-applications"
+            element={
+              <ProtectedRoute adminOnly>
+                <ReviewedApplications />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/reviewed/:roleTitle"
+            element={
+              <ProtectedRoute adminOnly>
+                <ReviewedApplicantsForRole />
               </ProtectedRoute>
             }
           />

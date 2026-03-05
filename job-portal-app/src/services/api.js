@@ -99,4 +99,56 @@ export const userAPI = {
   },
 };
 
+// Candidate Salary Details APIs
+export const salaryDetailsAPI = {
+  /**
+   * Save salary details for a candidate
+   * @param {Object} salaryData - Contains applicationId, salary, salaryType, askedByAdminId
+   */
+  saveSalaryDetails: (salaryData) => {
+    console.log('[API] POST /salary-details - Saving candidate salary details');
+    console.log('[API] Salary data:', salaryData);
+    return api.post('/salary-details', salaryData);
+  },
+  /**
+   * Get salary details by application ID
+   * @param {Number} applicationId - The job application ID
+   */
+  getSalaryDetailsByApplicationId: (applicationId) => {
+    console.log(`[API] GET /salary-details/application/${applicationId} - Fetching salary details`);
+    return api.get(`/salary-details/application/${applicationId}`);
+  },
+  /**
+   * Get all salary details collected by a specific admin
+   * @param {Number} adminId - The admin user ID
+   */
+  getSalaryDetailsByAdminId: (adminId) => {
+    console.log(`[API] GET /salary-details/admin/${adminId} - Fetching admin's salary details`);
+    return api.get(`/salary-details/admin/${adminId}`);
+  },
+  /**
+   * Delete salary details
+   * @param {Number} id - The salary details ID
+   */
+  deleteSalaryDetails: (id) => {
+    console.log(`[API] DELETE /salary-details/${id} - Deleting salary details`);
+    return api.delete(`/salary-details/${id}`);
+  },
+  /**
+   * Get all reviewed applicants
+   */
+  getAllReviewedApplicants: () => {
+    console.log('[API] GET /salary-details/reviewed - Fetching all reviewed applicants');
+    return api.get('/salary-details/reviewed');
+  },
+  /**
+   * Get reviewed applicants by job role
+   * @param {String} roleTitle - The job role title
+   */
+  getReviewedApplicantsByRole: (roleTitle) => {
+    console.log(`[API] GET /salary-details/reviewed/role/${roleTitle} - Fetching reviewed applicants for role`);
+    return api.get(`/salary-details/reviewed/role/${encodeURIComponent(roleTitle)}`);
+  },
+};
+
 export default api;

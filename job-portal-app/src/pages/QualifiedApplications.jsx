@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -8,48 +8,97 @@ import {
   TrendingUp,
   MapPin,
   Clock,
-  ChevronRight
+  ChevronRight,
+  Target,
+  Star
 } from 'lucide-react';
-import { applicationAPI } from '../services/api';
 import GlassCard from '../components/GlassCard';
 import toast from 'react-hot-toast';
+import { jobRoles } from '../data/jobRoles';
 
 const QualifiedApplications = () => {
   const navigate = useNavigate();
-  const [applications, setApplications] = useState([]);
+  const [qualifiedApps, setQualifiedApps] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchApplications = async () => {
-      try {
-        const response = await applicationAPI.getAllAdmin();
-        const data = response.data.content || response.data || [];
-        // Filter qualified applications (experience >= 3 years)
-        const qualified = data.filter(app => app.yearsOfExperience >= 3);
-        setApplications(qualified);
-      } catch (error) {
-        console.error('Error fetching applications:', error);
-        toast.error('Failed to load applications');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchApplications();
-  }, []);
-
-  // Group applications by role
-  const qualifiedByRole = applications.reduce((acc, app) => {
-    const role = app.roleApplied;
-    if (!acc[role]) {
-      acc[role] = [];
+    // Load qualified applications from localStorage (saved by ATS scanning)
+    const savedQualified = localStorage.getItem('qualifiedApplications');
+    const savedScanStatus = localStorage.getItem('atsScanCompleted');
+    
+    if (!savedScanStatus || savedScanStatus !== 'true') {
+      toast.error('Please run ATS scanning first');
+      setTimeout(() => navigate('/admin/dashboard'), 2000);
+      return;
     }
-    acc[role].push(app);
-    return acc;
-  }, {});
 
-  const handleViewApplicants = (roleTitle) => {
+    if (savedQualified) {
+      try {
+        const parsed = JSON.parse(savedQualified);
+        setQualifiedApps(parsed);
+        console.log('[QualifiedApplications] Loaded', parsed.length, 'qualified applications');
+      } catch (error) {
+        console.error('[QualifiedApplications] Error parsing qualified apps:', error);
+        toast.error('Error loading qualified applications');
+      }
+    } else {
+      toast.error('No qualified applications found');
+    }
+    setLoading(false);
+  }, [navigate]);
+
+  // Group qualified applications by role and calculate stats
+  const roleStats = useMemo(() => {
+    const stats = {};
+    
+    qualifiedApps.forEach(app => {
+      const role = app.role;
+      if (!stats[role]) {
+        stats[role] = {
+          count: 0,
+          totalExp: 0,
+          candidates: []
+        };
+      }
+      stats[role].count++;
+      stats[role].totalExp += app.experience || 0;
+      stats[role].candidates.push(app);
+    });
+
+    // Calculate average experience for each role
+    Object.keys(stats).forEach(role => {
+      stats[role].avgExp = stats[role].count > 0 
+        ? (stats[role].totalExp / stats[role].count).toFixed(1) 
+        : 0;
+    });
+
+    return stats;
+  }, [qualifiedApps]);
+
+  // Merge jobRoles data with stats
+  const enrichedRoles = useMemo(() => {
+    return jobRoles.map(role => ({
+      ...role,
+      qualifiedCount: roleStats[role.title]?.count || 0,
+      avgExp: roleStats[role.title]?.avgExp || 0,
+      hasQualified: (roleStats[role.title]?.count || 0) > 0
+    }));
+  }, [roleStats]);
+
+  const handleViewCandidates = (roleTitle) => {
     navigate(`/admin/qualified/${encodeURIComponent(roleTitle)}`);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-violet-50/40 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+          <p className="text-slate-600">Loading qualified applications...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-violet-50/40 py-8 px-4 sm:px-6 lg:px-8">
@@ -69,13 +118,13 @@ const QualifiedApplications = () => {
           </button>
           
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg">
-              <TrendingUp size={28} className="text-white" />
+            <div className="p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl shadow-lg">
+              <Target size={28} className="text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-slate-900">Qualified Applications</h1>
+              <h1 className="text-3xl font-bold text-slate-900">ATS Qualified Applications</h1>
               <p className="text-slate-600 mt-1">
-                Experienced candidates (3+ years) across all job roles
+                Top 20% candidates identified through ATS scanning - {qualifiedApps.length} total qualified
               </p>
             </div>
           </div>
@@ -96,7 +145,7 @@ const QualifiedApplications = () => {
               <div>
                 <p className="text-sm text-slate-600">Active Roles</p>
                 <p className="text-2xl font-bold text-slate-900">
-                  {Object.keys(qualifiedByRole).length}
+                  {Object.keys(roleStats).length}
                 </p>
               </div>
             </div>
@@ -110,7 +159,7 @@ const QualifiedApplications = () => {
               <div>
                 <p className="text-sm text-slate-600">Qualified Candidates</p>
                 <p className="text-2xl font-bold text-slate-900">
-                  {Object.values(qualifiedByRole).reduce((sum, r) => sum + r.count, 0)}
+                  {qualifiedApps.length}
                 </p>
               </div>
             </div>
@@ -124,11 +173,8 @@ const QualifiedApplications = () => {
               <div>
                 <p className="text-sm text-slate-600">Average Experience</p>
                 <p className="text-2xl font-bold text-slate-900">
-                  {Object.values(qualifiedByRole).length > 0
-                    ? Math.round(
-                        Object.values(qualifiedByRole).reduce((sum, r) => sum + r.avgExperience, 0) /
-                        Object.values(qualifiedByRole).length * 10
-                      ) / 10
+                  {qualifiedApps.length > 0
+                    ? (qualifiedApps.reduce((sum, app) => sum + (app.experience || 0), 0) / qualifiedApps.length).toFixed(1)
                     : 0} yrs
                 </p>
               </div>
@@ -136,98 +182,129 @@ const QualifiedApplications = () => {
           </GlassCard>
         </motion.div>
 
-        {/* Job Roles List */}
+        {/* Job Roles Grid */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="space-y-6"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         >
-          {Object.entries(qualifiedByRole).map(([roleTitle, roleData], index) => {
-            const hasQualified = roleData && roleData.count > 0;
-
-            return (
-              <motion.div
-                key={roleTitle}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 * index }}
-              >
-                <GlassCard>
-                  <div className="p-6">
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                      {/* Role Info */}
-                      <div className="flex-1">
-                        <div className="flex items-start gap-4 mb-4">
-                          <div className="p-3 bg-indigo-100 rounded-xl">
-                            <Briefcase size={24} className="text-indigo-600" />
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="text-xl font-bold text-slate-900 mb-1">
-                              {roleTitle}
-                            </h3>
-                            <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 mb-3">
-                              <span className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-medium">
-                                {roleData.count} {roleData.count === 1 ? 'Candidate' : 'Candidates'}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm">
-                              <span className="text-slate-600">Average Experience:</span>
-                              <span className="font-medium text-slate-900">
-                                {roleData.avgExperience.toFixed(1)} years
-                              </span>
-                            </div>
-                          </div>
+          {enrichedRoles.map((role, index) => (
+            <motion.div
+              key={role.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 * index }}
+            >
+              <GlassCard hover className="h-full">
+                <div className="p-6 flex flex-col h-full">
+                  {/* Role Header */}
+                  <div className="mb-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="p-2.5 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg">
+                        <Briefcase size={20} className="text-white" />
+                      </div>
+                      {role.hasQualified && (
+                        <div className="px-3 py-1 bg-green-100 border border-green-200 rounded-full">
+                          <p className="text-xs font-semibold text-green-700 flex items-center gap-1">
+                            <Star size={12} className="fill-green-700" />
+                            Top 20%
+                          </p>
                         </div>
-                      </div>
-
-                      {/* Stats & Action */}
-                      <div className="lg:border-l lg:border-slate-200 lg:pl-6 flex flex-col items-center gap-4 min-w-[200px]">
-                        {hasQualified ? (
-                          <>
-                            <div className="text-center">
-                              <p className="text-3xl font-bold text-indigo-600">
-                                {roleData.count}
-                              </p>
-                              <p className="text-sm text-slate-600 mt-1">
-                                Qualified Candidates
-                              </p>
-                              <div className="mt-2 px-3 py-1 bg-green-50 border border-green-200 rounded-full">
-                                <p className="text-xs font-medium text-green-700">
-                                  Avg Experience: {roleData.avgExperience.toFixed(1)} yrs
-                                </p>
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => handleViewApplicants(roleTitle)}
-                              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl w-full justify-center"
-                            >
-                              <span>View Applicants</span>
-                              <ChevronRight size={18} />
-                            </button>
-                          </>
-                        ) : (
-                          <div className="text-center opacity-50">
-                            <p className="text-2xl font-bold text-slate-400">0</p>
-                            <p className="text-sm text-slate-500 mt-1">
-                              No Qualified Candidates
-                            </p>
-                            <button
-                              disabled
-                              className="mt-4 px-6 py-3 bg-slate-200 text-slate-400 rounded-xl font-medium cursor-not-allowed w-full"
-                            >
-                              No Applicants
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                      )}
+                    </div>
+                    
+                    <h3 className="text-xl font-bold text-slate-900 mb-2">
+                      {role.title}
+                    </h3>
+                    
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded-md text-xs font-medium">
+                        {role.department}
+                      </span>
+                      <span className="px-2 py-1 bg-purple-50 text-purple-700 rounded-md text-xs font-medium flex items-center gap-1">
+                        <MapPin size={12} />
+                        {role.location}
+                      </span>
+                      <span className="px-2 py-1 bg-orange-50 text-orange-700 rounded-md text-xs font-medium flex items-center gap-1">
+                        <Clock size={12} />
+                        {role.type}
+                      </span>
                     </div>
                   </div>
-                </GlassCard>
-              </motion.div>
-            );
-          })}
+
+                  {/* Description */}
+                  <p className="text-sm text-slate-600 line-clamp-3 mb-4 flex-grow">
+                    {role.description}
+                  </p>
+
+                  {/* Stats Box */}
+                  <div className={`p-3 rounded-lg mb-4 ${role.hasQualified ? 'bg-green-50 border border-green-200' : 'bg-slate-50 border border-slate-200'}`}>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-slate-600 mb-1">Qualified Candidates</p>
+                        <p className={`text-2xl font-bold ${role.hasQualified ? 'text-green-700' : 'text-slate-400'}`}>
+                          {role.qualifiedCount}
+                        </p>
+                      </div>
+                      {role.hasQualified && (
+                        <div className="text-right">
+                          <p className="text-xs text-slate-600 mb-1">Avg. Experience</p>
+                          <p className="text-lg font-semibold text-slate-800">
+                            {role.avgExp} yrs
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Action Button */}
+                  {role.hasQualified ? (
+                    <button
+                      onClick={() => handleViewCandidates(role.title)}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl"
+                    >
+                      <span>View Candidates</span>
+                      <ChevronRight size={18} />
+                    </button>
+                  ) : (
+                    <button
+                      disabled
+                      className="w-full px-4 py-3 bg-slate-200 text-slate-400 rounded-xl font-medium cursor-not-allowed"
+                    >
+                      No Qualified Candidates
+                    </button>
+                  )}
+                </div>
+              </GlassCard>
+            </motion.div>
+          ))}
         </motion.div>
+
+        {/* Empty State */}
+        {qualifiedApps.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-center py-12"
+          >
+            <GlassCard>
+              <div className="p-8">
+                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Users className="text-slate-400" size={32} />
+                </div>
+                <h3 className="text-xl font-semibold text-slate-900 mb-2">No Qualified Applications</h3>
+                <p className="text-slate-600 mb-4">Run ATS scanning to identify qualified candidates</p>
+                <button
+                  onClick={() => navigate('/admin/dashboard')}
+                  className="px-6 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors"
+                >
+                  Back to Dashboard
+                </button>
+              </div>
+            </GlassCard>
+          </motion.div>
+        )}
       </div>
     </div>
   );
